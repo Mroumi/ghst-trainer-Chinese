@@ -530,7 +530,7 @@ pub fn ring_summary(asked: usize, put: usize, linked: usize, missed: &[&str]) ->
     if !missed.is_empty() {
         line += &format!("；未能生成：{}", missed.join(", "));
     }
-    line + "."
+    line + "。"
 }
 
 #[cfg(test)]

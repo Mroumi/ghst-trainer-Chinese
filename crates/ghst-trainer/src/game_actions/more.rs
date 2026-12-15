@@ -2143,7 +2143,7 @@ mod tests {
     #[test]
     fn traffic_and_pedestrians_are_separate_and_start_on_at_the_games_own_density() {
         assert_eq!(LEVEL_DENSITY, [0.3, 1.0, 2.0]);
-        assert_eq!(LEVEL_LABELS, ["Low", "Medium", "High"]);
+        assert_eq!(LEVEL_LABELS, ["较低", "中", "高"]);
         start_population();
         assert!(on(M::TrafficOn) && on(M::PedsOn), "both on at every start");
         assert_eq!(value(M::Traffic), Value::Index(1), "Medium");

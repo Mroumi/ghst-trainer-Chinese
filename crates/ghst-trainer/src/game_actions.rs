@@ -2315,7 +2315,7 @@ mod tests {
         assert_eq!(joaat("SNOW"), 0xefb6eff6);
         // VIper's weather hashes are the joaat of the names, and all differ.
         assert_eq!(
-            WEATHERS.iter().find(|(n, _)| *n == "下雨").unwrap().1,
+            WEATHERS.iter().find(|(n, _)| *n == "降雨").unwrap().1,
             joaat("RAIN")
         );
         assert_eq!(
