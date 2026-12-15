@@ -4,9 +4,9 @@
 >
 > 本仓库是 GHST Trainer 的**修改版（fork）**，不是上游原版。
 >
-> - 上游原项目：[yrndeen/ghst-trainer](https://github.com/yrndeen/ghst-trainer)（原作者及贡献者，版权归其所有）
+> - 上游原项目：[ghstace/ghst-trainer](https://github.com/ghstace/ghst-trainer)（原名 `yrndeen/ghst-trainer`，原作者及贡献者，版权归其所有）
 > - 本修改版仓库：[Mroumi/ghst-trainer-Chinese](https://github.com/Mroumi/ghst-trainer-Chinese)
-> - 修改内容与日期：自 2026-12-14 起，对菜单界面、提示/错误信息及载具/武器/角色等游戏内容显示名进行简体中文本地化，并增加 CJK 字形渲染支持；原功能逻辑与菜单 id 未改动
+> - 修改内容与日期：自 2026-12-14 起，对菜单界面、提示/错误信息及载具/武器/角色等游戏内容显示名进行简体中文本地化，并增加 CJK 字形渲染支持；2026-12-15 同步上游至 v0.5.9（含新增功能与文案的汉化）；原功能逻辑与菜单 id 未改动
 > - 许可证：GNU General Public License 第 3 版或更高版本（GPL-3.0-or-later），全文见 [LICENSE](LICENSE)
 > - 本修改版同样以 GPL-3.0-or-later 发布，**不提供任何担保**；本仓库与上游作者无隶属或背书关系
 > - 完整对应源码即本仓库；对应二进制由本仓库的 GitHub Actions 工作流 `build (简体中文汉化版)` 构建，产物见 [Actions](https://github.com/Mroumi/ghst-trainer-Chinese/actions)（Artifact 名 `ghst-trainer-zh-<commit sha>`）
@@ -20,14 +20,14 @@ VIctory: VIctory loads every DLL in its mods folder before the game starts.
 Single player only. It doesn't contain or download any game files, and it doesn't go online.
 
 Repository (this fork): <https://github.com/Mroumi/ghst-trainer-Chinese>.
-Upstream: <https://github.com/yrndeen/ghst-trainer> (formerly `yrndeen/leonida-trainer`; the old URL redirects).
+Upstream: <https://github.com/ghstace/ghst-trainer> (formerly `yrndeen/ghst-trainer` and `yrndeen/leonida-trainer`; old URLs redirect).
 
 ## Install
 
 1. Get `ghst-trainer.dll` from this fork's [Actions](https://github.com/Mroumi/ghst-trainer-Chinese/actions) run of
    **build (简体中文汉化版)** (artifact `ghst-trainer-zh-<commit sha>`), or build it from source (see
    [Building](#building)). Upstream English builds are at
-   <https://github.com/yrndeen/ghst-trainer/releases/latest>.
+   <https://github.com/ghstace/ghst-trainer/releases/latest>.
 2. Copy it to `%LOCALAPPDATA%\victory\mods` (paste that into Explorer's address bar; create the `mods` folder if
    it isn't there). If you set `VICTORY_HOME`, use `%VICTORY_HOME%\mods` instead.
    **If you had `leonida-trainer.dll` there, delete it**: two trainers would both hook the game.
@@ -496,9 +496,10 @@ The DLL is `target/x86_64-pc-windows-msvc/release/ghst_trainer.dll`. Rename it t
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). See [NOTICE.md](NOTICE.md) and [THIRD_PARTY.md](THIRD_PARTY.md) for credits and what was copied from where.
 
-This repository is a **modified version** of GHST Trainer (upstream: <https://github.com/yrndeen/ghst-trainer>).
+This repository is a **modified version** of GHST Trainer (upstream: <https://github.com/ghstace/ghst-trainer>, formerly `yrndeen/ghst-trainer`).
 The modifications — Simplified Chinese localization of the menu, messages and game content display names, plus CJK
-glyph rendering support — were made from 2026-12-14 onward and are licensed under the same terms,
+glyph rendering support — were made from 2026-12-14 onward, and the fork was updated to upstream v0.5.9 on
+2026-12-15; they are licensed under the same terms,
 **GPL-3.0-or-later**. The original copyright and license notices are kept unchanged in [LICENSE](LICENSE),
 [NOTICE.md](NOTICE.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 

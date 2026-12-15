@@ -41,102 +41,102 @@ pub const CATS: [(Cat, &str, &str, &[Slot]); 17] = [
     (
         Cat::Livery,
         "custom.livery",
-        "Livery",
+        "涂装",
         &[
-            (0x805D_8F10, "Livery / Wrap"),
-            (0x4626_8FEE, "Livery Layer 2"),
+            (0x805D_8F10, "涂装图案 / 包裹"),
+            (0x4626_8FEE, "涂装图案第 2 层"),
         ],
     ),
     (
         Cat::Body,
         "custom.body",
-        "Body parts",
+        "车身部件",
         &[
-            (0x63E5_6DDF, "Bodywork"),
-            (0x11AF_89BA, "Styling"),
-            (0xEF9F_3DC2, "Fenders"),
-            (0xB55E_9119, "Trunk"),
-            (0xF6A0_EA1C, "Aero"),
+            (0x63E5_6DDF, "车身外观"),
+            (0x11AF_89BA, "造型"),
+            (0xEF9F_3DC2, "翼子板"),
+            (0xB55E_9119, "后备箱"),
+            (0xF6A0_EA1C, "空气动力学套件"),
         ],
     ),
     (
         Cat::Plates,
         "custom.plates",
-        "Plates",
-        &[(0x5F2A_C772, "Plate Style")],
+        "车牌",
+        &[(0x5F2A_C772, "车牌样式")],
     ),
-    (Cat::Horn, "custom.horn", "Horn", &[]),
+    (Cat::Horn, "custom.horn", "喇叭", &[]),
     (
         Cat::Siren,
         "custom.siren",
-        "Siren",
+        "警笛",
         &[
-            (0x290F_4879, "Sirens"),
-            (0x3DF4_5510, "Light Bar"),
-            (0x6BB9_5519, "Siren Sound"),
+            (0x290F_4879, "警笛"),
+            (0x3DF4_5510, "警灯条"),
+            (0x6BB9_5519, "警笛音效"),
         ],
     ),
     (
         Cat::Lights,
         "custom.light_colour",
-        "Light colour",
-        &[(0x1EAD_7C99, "Headlight Tint")],
+        "大灯颜色",
+        &[(0x1EAD_7C99, "大灯贴膜")],
     ),
     (
         Cat::Tires,
         "custom.tires",
-        "Tires",
-        &[(0x90C4_FF07, "Tires")],
+        "轮胎",
+        &[(0x90C4_FF07, "轮胎")],
     ),
     (
         Cat::Spoiler,
         "custom.spoiler",
-        "Spoiler",
-        &[(0x8CB8_1681, "Spoiler")],
+        "尾翼",
+        &[(0x8CB8_1681, "尾翼")],
     ),
     (
         Cat::Bumpers,
         "custom.bumpers",
-        "Bumpers",
-        &[(0xE7A4_B1F5, "Front Bumper"), (0x8D48_FD33, "Rear Bumper")],
+        "保险杠",
+        &[(0xE7A4_B1F5, "前保险杠"), (0x8D48_FD33, "后保险杠")],
     ),
-    (Cat::Hood, "custom.hood", "Hood", &[(0x659D_A09B, "Hood")]),
+    (Cat::Hood, "custom.hood", "引擎盖", &[(0x659D_A09B, "引擎盖")]),
     (
         Cat::Skirts,
         "custom.skirts",
-        "Side skirts",
-        &[(0xA0E3_AB7F, "Side Skirts")],
+        "侧裙",
+        &[(0xA0E3_AB7F, "侧裙")],
     ),
     (
         Cat::Exhaust,
         "custom.exhaust",
-        "Exhaust",
-        &[(0x8011_6E55, "Exhaust")],
+        "排气管",
+        &[(0x8011_6E55, "排气管")],
     ),
-    (Cat::Roof, "custom.roof", "Roof", &[(0xBC96_A7E5, "Roof")]),
+    (Cat::Roof, "custom.roof", "车顶", &[(0xBC96_A7E5, "车顶")]),
     (
         Cat::Interior,
         "custom.interior",
-        "Interior",
-        &[(0x2169_93EA, "Interior")],
+        "内饰",
+        &[(0x2169_93EA, "内饰")],
     ),
     (
         Cat::Seats,
         "custom.seats",
-        "Seats",
-        &[(0xF977_AF0D, "Seats")],
+        "座椅",
+        &[(0xF977_AF0D, "座椅")],
     ),
     (
         Cat::TailTint,
         "custom.tail_tint",
-        "Tail light tint",
-        &[(0x9578_6AEB, "Tail Light Tint")],
+        "尾灯贴膜",
+        &[(0x9578_6AEB, "尾灯贴膜")],
     ),
     (
         Cat::Pearlescent,
         "custom.pearlescent",
-        "Pearlescent",
-        &[(0x5A3D_8325, "Pearlescent / Third Paint")],
+        "珠光漆",
+        &[(0x5A3D_8325, "珠光漆 / 第三涂装")],
     ),
 ];
 
@@ -167,14 +167,14 @@ pub fn model_name(key: u64) -> &'static str {
     MODEL_PARTS
         .binary_search_by_key(&key, |m| m.0)
         .ok()
-        .map_or("unknown model", |i| MODEL_PARTS[i].1)
+        .map_or("未知模型", |i| MODEL_PARTS[i].1)
 }
 
 pub fn part_name(id: u32) -> &'static str {
     PART_NAMES
         .binary_search_by_key(&id, |p| p.0)
         .ok()
-        .map_or("unnamed", |i| PART_NAMES[i].1)
+        .map_or("未命名", |i| PART_NAMES[i].1)
 }
 
 /// The model's parts whose names say "horn" (no horn slot is known), without steering wheels ("horn pad").

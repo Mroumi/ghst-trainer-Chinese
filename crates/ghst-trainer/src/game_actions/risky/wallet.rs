@@ -135,17 +135,17 @@ pub fn signatures_gate(
         let got = read(rva, want.len());
         let ok = got.as_deref() == Some(&want[..]);
         lines.push(format!(
-            "the {name} at +{rva:#x}: {} (bytes {})",
+            "{name}（+{rva:#x}）：{}（字节 {}）",
             if ok {
-                "matches KillianG's signature"
+                "与 KillianG 的签名匹配"
             } else {
-                "DOES NOT MATCH KillianG's signature"
+                "与 KillianG 的签名不匹配"
             },
             got.as_deref().map_or_else(|| "unreadable".to_owned(), hex)
         ));
         if !ok && verdict.is_ok() {
             verdict = Err(format!(
-                "the {name} at +{rva:#x} does not match KillianG's signature"
+                "{name}（+{rva:#x}）与 KillianG 的签名不匹配"
             ));
         }
     }
@@ -174,8 +174,8 @@ pub fn check(base: usize, build_ok: bool) {
     log(&format!(
         "set cash gate: {}",
         verdict.as_ref().map_or_else(
-            |why| format!("off: {why}"),
-            |()| "all signatures match".to_owned()
+            |why| format!("关闭：{why}"),
+            |()| "所有签名均匹配".to_owned()
         )
     ));
     let _ = GATE.set(verdict);
@@ -227,7 +227,7 @@ pub fn limit_change(current: i64, on: bool) -> Result<Option<i64>, String> {
         (RAISED_LIMIT, false) => Ok(Some(STOCK_LIMIT)),
         (RAISED_LIMIT, true) | (STOCK_LIMIT, false) => Ok(None),
         (other, _) => Err(format!(
-            "the wallet limit entry holds {other}, neither ${STOCK_LIMIT} nor the raised value; left alone"
+            "钱包上限条目的值为 {other}，既不是 ${STOCK_LIMIT} 也不是提升后的数值；保持不动"
         )),
     }
 }
@@ -281,14 +281,14 @@ impl Game {
     /// # Safety
     /// On the title's thread; the gates passed; `owner` is what [`Game::inventory`] gave.
     unsafe fn cash_items(&self, owner: usize) -> Result<Vec<usize>, String> {
-        let id = super::super::read_u32(owner + 0x0C).ok_or("the inventory's id does not read")?;
-        let storage = mem::read_u64(owner + 0x10).ok_or("the inventory's storage does not read")?;
+        let id = super::super::read_u32(owner + 0x0C).ok_or("无法读取物品栏 ID")?;
+        let storage = mem::read_u64(owner + 0x10).ok_or("无法读取物品栏存储")?;
         let ready: unsafe extern "win64" fn(u32, u64) -> u32 =
             // SAFETY: signature checked.
             unsafe { std::mem::transmute(self.rva(INVENTORY_READY)) };
         // SAFETY: as the game's balance getter calls it, with the owner's id and storage.
         if unsafe { ready(id, storage) } == 0 {
-            return Err("the inventory is not ready".into());
+            return Err("物品栏尚未就绪".into());
         }
         let definition: unsafe extern "win64" fn(u32) -> usize =
             // SAFETY: signature checked.
@@ -296,7 +296,7 @@ impl Game {
         // SAFETY: takes a currency hash.
         let currency = unsafe { definition(CASH_CURRENCY) };
         if currency == 0 {
-            return Err("the cash currency is not known yet".into());
+            return Err("尚未获知现金货币".into());
         }
         let mut scan = Scan {
             lookup: self.rva(ITEM_LOOKUP),
@@ -326,23 +326,23 @@ impl Game {
         if definition == 0
             || super::super::read_u32(definition + DEFINITION_HASH) != Some(CASH_ITEM)
         {
-            return Err("the cash item's definition does not read".into());
+            return Err("无法读取现金物品的定义".into());
         }
         let table = mem::read_u64(definition + DEF_TABLE).unwrap_or(0) as usize;
         let mut count = [0u8; 2];
         if table < 0x10000 || !mem::read(definition + DEF_COUNT, &mut count) {
-            return Err("the cash definition's limit table does not read".into());
+            return Err("无法读取现金定义的上限表".into());
         }
         let count = usize::from(u16::from_le_bytes(count));
         if count == 0 || count > MAX_ENTRIES {
             return Err(format!(
-                "the cash definition's limit table has {count} entries, not 1 to {MAX_ENTRIES}"
+                "现金定义的上限表有 {count} 个条目，超出了 1 到 {MAX_ENTRIES} 的范围"
             ));
         }
         let bytes = mem::read_vec(table, count * ENTRY)
-            .ok_or("the cash definition's limit table is not readable")?;
+            .ok_or("现金定义的上限表不可读")?;
         let at = find_entry(&bytes, WALLET_SLOT)
-            .ok_or("the cash definition has no wallet limit entry (slot 0xf8248dc6)")?;
+            .ok_or("现金定义中没有钱包上限条目（槽位 0xf8248dc6）")?;
         let current = i64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
         Ok((table + at, current))
     }
@@ -437,7 +437,7 @@ mod tests {
         };
         let (verdict, lines) = signatures_gate(&one_off);
         assert!(verdict.unwrap_err().contains("item lookup"));
-        assert!(lines.iter().any(|l| l.contains("DOES NOT MATCH")));
+        assert!(lines.iter().any(|l| l.contains("不匹配")));
         let unreadable =
             |rva: u32, len: usize| (rva != LOCAL_CASH).then(|| good(rva, len)).flatten();
         assert!(
@@ -497,7 +497,7 @@ mod tests {
 
 /// The four balances as one status line (`money: status ...`).
 pub fn status_line(cash: i64, stash: i64, bank: i64, total: i64) -> String {
-    format!("money: status: wallet (cash) ${cash}, stash ${stash}, bank ${bank}, total ${total}")
+    format!("金钱：状态：钱包（现金）${cash}，存款 ${stash}，银行 ${bank}，总计 ${total}")
 }
 
 impl Game {
@@ -531,7 +531,7 @@ mod status_tests {
     fn status_line_names_each_balance() {
         assert_eq!(
             super::status_line(1_000, 0, 250_000, 251_000),
-            "money: status: wallet (cash) $1000, stash $0, bank $250000, total $251000"
+            "金钱：状态：钱包（现金）$1000，存款 $0，银行 $250000，总计 $251000"
         );
     }
 }

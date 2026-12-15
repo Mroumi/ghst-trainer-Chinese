@@ -360,7 +360,7 @@ pub fn natives(m: M) -> Vec<N> {
 pub fn missing_of(game: &Game, list: &[N]) -> Option<String> {
     list.iter()
         .find(|n| game.natives.find(n.hash).is_none())
-        .map(|n| format!("Not in this executable: the game's native {} was not found (the row may not work: pressing it calls nothing; see ghst-trainer.log).", n.name))
+        .map(|n| format!("此可执行文件中没有：未找到游戏的 native {}(该行可能无效：按下不会调用任何内容；见 ghst-trainer.log)。", n.name))
 }
 
 pub fn missing(game: &Game, m: M) -> Option<String> {
@@ -550,11 +550,11 @@ pub fn ask(m: M, value: Value) -> Result<bool, String> {
         if m == M::AutoRepair {
             match leonida_menu::config::set_auto_repair(want) {
                 Ok(()) => log(&format!(
-                    "autorepair: {} (kept in the ini)",
+                    "自动修复：{}（已保存在 ini 中）",
                     if want { "on" } else { "off" }
                 )),
                 Err(why) => log(&format!(
-                    "autorepair: {} (not kept: {why})",
+                    "自动修复：{}（未保存：{why}）",
                     if want { "on" } else { "off" }
                 )),
             }
@@ -726,7 +726,7 @@ impl Game {
     pub(super) unsafe fn call(&self, n: N, args: &[u64]) -> Result<[u64; 4], String> {
         if args.len() != n.slots {
             return Err(format!(
-                "{}: {} argument slots given, it takes {}",
+                "{}：传入了 {} 个参数槽，而它需要 {} 个",
                 n.name,
                 args.len(),
                 n.slots
@@ -741,7 +741,7 @@ impl Game {
     pub(super) unsafe fn ped_h(&self) -> Result<H, String> {
         // SAFETY: forwarded; PLAYER_PED_ID takes nothing.
         let r = unsafe { self.call(N::PLAYER_PED_ID, &[]) }?;
-        nonzero([r[0], r[1]]).ok_or_else(|| "there is no player".into())
+        nonzero([r[0], r[1]]).ok_or_else(|| "没有玩家".into())
     }
 
     /// The vehicle the player uses (ViceMenu `myVehicle`, menu.cpp:46), if any.
@@ -759,7 +759,7 @@ impl Game {
     pub(super) unsafe fn need_vehicle(&self) -> Result<(H, H), String> {
         // SAFETY: forwarded.
         let me = unsafe { self.ped_h() }?;
-        let v = unsafe { self.vehicle_h(me) }.ok_or("you're not in a vehicle")?;
+        let v = unsafe { self.vehicle_h(me) }.ok_or("你不在载具中")?;
         Ok((me, v))
     }
 
@@ -1136,11 +1136,11 @@ impl Game {
             Ok(v) => v,
             Err(why) => {
                 if clean {
-                    log(&format!("update {frame}: spawnclean: skipped: {why}"));
+                    log(&format!("update {frame}: 生成清理：已跳过：{why}"));
                 }
                 if inside {
                     log(&format!(
-                        "update {frame}: spawnmode: inside, but not put in: {why}"
+                        "update {frame}: 生成模式：已生成在车内，但未坐入驾驶座：{why}"
                     ));
                 }
                 return;
@@ -1148,21 +1148,21 @@ impl Game {
         };
         if clean {
             if let Some(why) = missing_of(self, &CLEAN) {
-                log(&format!("update {frame}: spawnclean: skipped: {why}"));
+                log(&format!("update {frame}: 生成清理：已跳过：{why}"));
             // SAFETY: forwarded.
             } else if let Err(why) =
                 unsafe { self.clean_vehicle(v, "spawnclean", "spawned vehicle") }
             {
-                log(&format!("update {frame}: spawnclean: failed: {why}"));
+                log(&format!("update {frame}: 生成清理：失败：{why}"));
             }
         }
         if inside {
             // SAFETY: forwarded.
             let line = match unsafe { self.put_inside(v) } {
-                Ok(()) => "inside: put in the driver's seat, engine running".to_string(),
-                Err(why) => format!("inside, but not put in: {why}"),
+                Ok(()) => "已坐入：放入驾驶座，引擎启动".to_string(),
+                Err(why) => format!("已生成在车内，但未坐入驾驶座：{why}"),
             };
-            log(&format!("update {frame}: spawnmode: {line}"));
+            log(&format!("update {frame}: 生成模式：{line}"));
         }
     }
 
@@ -1172,14 +1172,14 @@ impl Game {
     /// # Safety
     /// As [`Game::call`].
     unsafe fn spawned_vehicle(&self, at: Option<[f32; 3]>) -> Result<H, String> {
-        let at = at.ok_or("the spawned vehicle's position did not read")?;
+        let at = at.ok_or("无法读取生成载具的位置")?;
         // SAFETY: forwarded.
         let v = unsafe { self.closest_vehicle(at, SPAWN_CLEAN_RADIUS) }
-            .ok_or("no vehicle reference found at the spawned vehicle's place")?;
+            .ok_or("在生成载具的位置未找到载具引用")?;
         // SAFETY: forwarded; only the car found at the spawned car's own place is touched, never the player's.
         let own = unsafe { self.ped_h().ok().and_then(|me| self.vehicle_h(me)) };
         if own == Some(v) {
-            return Err("the vehicle found is the one you are in, not the spawned one".into());
+            return Err("找到的载具是你正乘坐的那辆，而不是生成的载具".into());
         }
         // SAFETY: forwarded.
         match unsafe { self.coords_of(v) } {
@@ -1190,7 +1190,7 @@ impl Game {
                 Ok(v)
             }
             other => Err(format!(
-                "the vehicle found is not at the spawned car's place ({other:?})"
+                "找到的载具不在生成车辆的位置（{other:?}）"
             )),
         }
     }
@@ -1927,7 +1927,7 @@ impl Game {
                 && m == M::Juggernaut
                 && JUGGER_ERRS.fetch_add(1, Ordering::Relaxed) < JUGGER_LOG_MAX
             {
-                log(&format!("update {frame}: juggernaut: {why}"));
+                log(&format!("update {frame}: 巨无霸：{why}"));
             }
         }
         // ViceMenu menu.cpp:313-323, 332-335: the per-frame multipliers.
@@ -1992,7 +1992,7 @@ impl Game {
                     }
                     Err(why) if SWEEP_ERRS.fetch_add(1, Ordering::Relaxed) < SWEEP_ERR_LOG_MAX => {
                         let row = if traffic_off { "traffic" } else { "peds" };
-                        log(&format!("{row}: sweep not done: {why}"));
+                        log(&format!("{row}：清理未完成：{why}"));
                     }
                     Err(_) => {}
                 }
@@ -2054,7 +2054,7 @@ pub fn report(game: &Game) -> Vec<String> {
             if let Some(m) = feat(item.id) {
                 out.push(match missing(game, m) {
                     None => format!(
-                        "{}: on (natives {})",
+                        "{}：开启（原生函数 {}）",
                         item.id,
                         natives(m)
                             .iter()
@@ -2063,13 +2063,13 @@ pub fn report(game: &Game) -> Vec<String> {
                             .join(", ")
                     ),
                     Some(why) => format!(
-                        "{}: MAY NOT WORK (orange star, nothing called): {why}",
+                        "{}：可能无效（橙星，未调用任何函数）：{why}",
                         item.id
                     ),
                 });
             } else if no_native(item.id) {
                 out.push(format!(
-                    "{}: MAY NOT WORK (orange star, nothing called): {}",
+                    "{}：可能无效（橙星，未调用任何函数）：{}",
                     item.id,
                     no_native_why(item.id).unwrap_or(NO_NATIVE)
                 ));

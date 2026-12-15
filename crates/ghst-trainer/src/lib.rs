@@ -64,7 +64,7 @@ mod dll {
     fn player_position() -> Result<[f32; 3], String> {
         game_actions::teleports_ready()?;
         game_actions::position()
-            .ok_or_else(|| "Not yet: the player's place has not been read yet.".into())
+            .ok_or_else(|| "尚未就绪：玩家的位置尚未读取。".into())
     }
 
     /// The title's own teleport places the player once; nothing has to hold it there.

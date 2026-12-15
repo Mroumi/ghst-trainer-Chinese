@@ -98,14 +98,14 @@ pub fn busy() -> bool {
 /// Whether the eight bytes at each place are Octane's (the build checked first).
 pub(super) fn places_match(vipers_build: bool, read: impl Fn(u32) -> Option<u64>) -> Result<(), String> {
     if !vipers_build {
-        return Err("the executable is not 1.0.2.1 (stamp 0x6AF783D4)".into());
+        return Err("此可执行文件不是 1.0.2.1(标记 0x6AF783D4)".into());
     }
     for (i, &(rva, starts)) in PLACES.iter().enumerate() {
         match read(rva) {
             Some(have) if have == starts => {}
             have => {
                 return Err(format!(
-                    "the game's function {i} at +{rva:#x} starts {have:#018x?}, not {starts:#018x}"
+                    "游戏的函数 {i} 在 +{rva:#x} 处开头为 {have:#018x?}，而不是 {starts:#018x}"
                 ));
             }
         }
@@ -116,7 +116,7 @@ pub(super) fn places_match(vipers_build: bool, read: impl Fn(u32) -> Option<u64>
 /// The BuckMe rows' gate: the money ini, the build and Octane's bytes.
 pub fn gate(game: &Game) -> Result<(), String> {
     if !crate::game_actions::viper::config().money {
-        return Err("Off: money = no is set under [risky] in ghst-trainer.ini; remove it or set money = yes to allow it (story mode only; it changes your save).".into());
+        return Err("已关闭：ghst-trainer.ini 的 [risky] 下设置了 money = no；移除它或改为 money = yes 以允许使用(仅故事模式；会改动你的存档)。".into());
     }
     place_gate(game)
 }
@@ -130,7 +130,7 @@ pub(super) fn place_gate(game: &Game) -> Result<(), String> {
             r
         })
         .clone()
-        .map_err(|why| format!("Not in this executable: {why}."))
+        .map_err(|why| format!("此可执行文件中没有：{why}。"))
 }
 
 impl Game {
@@ -145,15 +145,15 @@ impl Game {
     pub(super) unsafe fn inventory_of_player(&self) -> Result<usize, String> {
         let player = mem::read_u64(self.base + PLAYER as usize).unwrap_or(0) as usize;
         if player < 0x10000 {
-            return Err("there is no player".into());
+            return Err("没有玩家".into());
         }
-        let id = read_u32(player + 0x9C).ok_or("the player's inventory id does not read")?;
+        let id = read_u32(player + 0x9C).ok_or("未能读取玩家的物品栏 id")?;
         // SAFETY: the game's function at a place whose bytes were checked: (inventory id) -> inventory.
         let inv = unsafe {
             std::mem::transmute::<usize, unsafe extern "win64" fn(u32) -> usize>(self.place(Place::Inventory))(id)
         };
         if inv < 0x10000 {
-            return Err("the player's inventory was not given".into());
+            return Err("未取得玩家的物品栏".into());
         }
         Ok(inv)
     }
@@ -180,7 +180,7 @@ impl Game {
     pub(super) unsafe fn bank_deposit(&self, amount: i64, frame: u64) -> Result<String, String> {
         gate(self)?;
         if busy() {
-            return Err("the last deposit is still being checked".into());
+            return Err("上一笔存款仍在核对中".into());
         }
         // SAFETY: forwarded; the gate passed.
         let before = unsafe { self.buckme() }?;
@@ -193,11 +193,11 @@ impl Game {
         match paid? {
             Paid::Yes => {
                 *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some((before, amount, Instant::now()));
-                Ok(format!("bank: {} paid in; watching the balance", dollars(amount)))
+                Ok(format!("BuckMe：已存入 {}，正在核对余额", dollars(amount)))
             }
             Paid::Full => {
-                knobs::notify("BuckMe: your account is at its limit.", true);
-                Ok("bank: no room in the account (at its limit)".into())
+                knobs::notify("BuckMe：你的账户已达上限。", true);
+                Ok("BuckMe：账户没有剩余空间(已达上限)".into())
             }
         }
     }
@@ -216,7 +216,7 @@ impl Game {
             )(ACCOUNT);
             let ledger = mem::read_u64(inv + 0x198).unwrap_or(0) as usize;
             if ledger < 0x10000 || account < 0x10000 {
-                return Err("the ledger or the account was not found".into());
+                return Err("未找到账本或账户".into());
             }
             let mut slots = Box::new(Slots {
                 room: 4,
@@ -257,7 +257,7 @@ impl Game {
                 if deal == 0 {
                     deal = begin(ledger, REASON, 0);
                     if deal == 0 {
-                        result = Err("the game opened no transaction".to_owned());
+                        result = Err("游戏未开启交易".to_owned());
                         break;
                     }
                 }
@@ -265,7 +265,7 @@ impl Game {
                 left -= part;
                 let mut item = Item([0; 16]);
                 if !mem::read(self.base + NEW_ITEM as usize, &mut item.0) {
-                    result = Err("the new item's bytes do not read".to_owned());
+                    result = Err("未能读取新物品的字节".to_owned());
                     break;
                 }
                 let mut buf = Box::new(Entry([0; 0x240]));
@@ -275,7 +275,7 @@ impl Game {
             }
             if deal != 0 {
                 let none = read_u32(self.base + NO_TRANSACTION as usize)
-                    .ok_or("the no-transaction number does not read")?;
+                    .ok_or("未能读取无交易编号")?;
                 let mut number = none;
                 if read_u32(deal + 0x16C).unwrap_or(0) != 0 {
                     let commit = std::mem::transmute::<usize, unsafe extern "win64" fn(usize, *mut u32, *mut usize)>(
@@ -292,7 +292,7 @@ impl Game {
                 }
                 if result.is_ok() {
                     result = if number == none {
-                        Err("the game did not commit the transaction".to_owned())
+                        Err("游戏未提交交易".to_owned())
                     } else {
                         Ok(Paid::Yes)
                     };
@@ -320,11 +320,11 @@ impl Game {
         *pending = None;
         let came = now - before;
         let line = if came <= 0 {
-            "BuckMe: the game didn't take the payment; try again outside a mission.".to_owned()
+            "BuckMe：游戏未收取这笔付款；请在任务外重试。".to_owned()
         } else if came < asked {
-            format!("BuckMe: {} added; your account is at its limit now.", dollars(came))
+            format!("BuckMe：已存入 {}；你的账户现在已达上限。", dollars(came))
         } else {
-            format!("BuckMe: {} added.", dollars(came))
+            format!("BuckMe：已存入 {}。", dollars(came))
         };
         log(&format!("update {frame}: bank: {} -> {}: {line}", dollars(before), dollars(now)));
         knobs::notify(line, came <= 0);

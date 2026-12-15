@@ -71,10 +71,10 @@ impl Game {
         unsafe {
             let veh = self
                 .my_vehicle_ptr()
-                .map_err(|_| "tpveh: not teleported: you are not in a vehicle".to_owned())?;
+                .map_err(|_| "未传送：你不在载具中".to_owned())?;
             let vref = self
                 .script_ref(veh)
-                .map_err(|w| format!("tpveh: not teleported: {w}"))?;
+                .map_err(|w| format!("未传送：{w}"))?;
             let me = self.native(N::PLAYER_PED_ID.hash, &[])?;
             let driver = self
                 .native(GET_DRIVER_OF_VEHICLE, &vref)
@@ -96,11 +96,11 @@ impl Game {
                 vref[0], vref[1]
             ));
             if let Some(why) = refusal(class, train, driving) {
-                return Err(format!("tpveh: not teleported: {why}."));
+                return Err(format!("未传送：{why}。"));
             }
             let ([x, y], from) = self
                 .waypoint()
-                .map_err(|w| format!("tpveh: not teleported: no waypoint ({w}). Put one on the map first."))?;
+                .map_err(|w| format!("未传送：没有路径点（{w}）。请先在地图上放置一个路径点。"))?;
             let mut node = ScriptVec::default();
             let mut heading = 0.0f32;
             let w = v3([x, y, 0.0]);
@@ -124,7 +124,7 @@ impl Game {
             ));
             if !ok {
                 return Err(
-                    "tpveh: not teleported: no road node was found near the waypoint (safer than dropping the vehicle on unknown ground there)."
+                    "未传送：路径点附近未找到道路节点（这比把载具直接丢在未知地面上更安全）。"
                         .into(),
                 );
             }
@@ -133,7 +133,7 @@ impl Game {
             // The SET_ENTITY_COORDS native by the vehicle's handle first (it works for every class); the engine's
             // own setter refuses a class whose setter VIper does not know, which stopped this row before v0.5.5.
             self.move_vehicle(Some(veh), Some(vref), at, true)
-                .map_err(|w| format!("tpveh: the vehicle could not be moved: {w}"))?;
+                .map_err(|w| format!("无法移动载具：{w}"))?;
             let turned = self
                 .native(super::viper::SET_ENTITY_HEADING, &[vref[0], vref[1], u64::from(heading.to_bits())])
                 .is_ok();
@@ -143,13 +143,13 @@ impl Game {
                 .is_ok();
             let after = self.position_of(veh);
             let line = format!(
-                "tpveh: your vehicle moved to the road node near the waypoint ({:.1}, {:.1}, {:.1}), heading {heading:.1}{}; on the ground{}; speed 0{}; {before:?} -> {after:?}",
+                "载具已移至路径点附近的道路节点 ({:.1}, {:.1}, {:.1})，朝向 {heading:.1}{}；位于地面{}；速度归零{}；{before:?} -> {after:?}",
                 at[0],
                 at[1],
                 at[2],
-                if turned { "" } else { " (heading not set)" },
-                if grounded { "" } else { " (not set)" },
-                if stopped { "" } else { " (not set)" },
+                if turned { "" } else { "（朝向未设置）" },
+                if grounded { "" } else { "（未着地）" },
+                if stopped { "" } else { "（未设置）" },
             );
             crate::log::line(&line);
             Ok(line)

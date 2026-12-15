@@ -463,14 +463,14 @@ impl Game {
                 return Err("你不在载具中".into());
             }
             let flags = mem::read_vec(info + eng::VEHICLE_INFO_FLAGS, 1)
-                .ok_or("the vehicle info does not read")?[0];
+                .ok_or("无法读取载具信息")?[0];
             if flags & eng::IN_VEHICLE == 0 {
                 return Err("你不在载具中".into());
             }
             let vid = read_u32(info + eng::VEHICLE_INFO_VEHICLE_ID)
-                .ok_or("the vehicle info does not read")?;
+                .ok_or("无法读取载具信息")?;
             match veh_of(vid) {
-                0 => Err("the vehicle is gone".into()),
+                0 => Err("载具已不存在".into()),
                 v => Ok(v),
             }
         }
@@ -532,7 +532,7 @@ impl Game {
                     let now =
                         self.native(GET_PED_CONFIG_FLAG, &[me[0], me[1], flag])?[0] & 0xFF != 0;
                     if now == on {
-                        Ok(format!("infinite stamina {state}"))
+                        Ok(format!("无限耐力{state}"))
                     } else {
                         Err("游戏拒绝了耐力标志".into())
                     }
@@ -866,18 +866,18 @@ pub fn report(game: &Game) -> Vec<String> {
         .iter()
         .map(|(id, f)| match missing(game, *f) {
             None if by_fallback(game, *f) => {
-                format!("{id}: on (ViceMenu natives: VIper's engine site was not found)")
+                format!("{id}：开启（ViceMenu 原生函数：未找到 VIper 引擎站点）")
             }
             None => {
                 let r = route(*f);
                 let how = match (r.natives.is_empty(), r.engine.is_empty()) {
-                    (false, true) => "natives",
-                    (true, false) => "engine sites",
-                    _ => "natives and engine sites",
+                    (false, true) => "原生函数",
+                    (true, false) => "引擎站点",
+                    _ => "原生函数与引擎站点",
                 };
-                format!("{id}: on ({how})")
+                format!("{id}：开启（{how}）")
             }
-            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
+            Some(why) => format!("{id}：可能无效（橙星，未调用任何函数）：{why}"),
         })
         .collect();
     for id in [
@@ -893,8 +893,8 @@ pub fn report(game: &Game) -> Vec<String> {
     ] {
         let extra = super::viper_port::feat(id).unwrap();
         out.push(match super::viper_port::missing(game, extra) {
-            None => format!("{id}: on (VIper port)"),
-            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
+            None => format!("{id}：开启（VIper 移植）"),
+            Some(why) => format!("{id}：可能无效（橙星，未调用任何函数）：{why}"),
         });
     }
     out

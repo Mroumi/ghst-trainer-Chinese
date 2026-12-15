@@ -149,12 +149,12 @@ pub fn choose_waypoint(r: &WaypointReads) -> Result<([f32; 2], &'static str), St
             Ok(([x, y], "the map's waypoint"))
         }
         (Some([x, y, _]), Some(false)) if on_the_map(x, y) => Err(format!(
-            "there is no waypoint on the map (the game says none is active; the last one was at {x:.0}, {y:.0})"
+            "地图上没有路径点（游戏表示当前没有激活的路径点；上一个位于 {x:.0}, {y:.0}）"
         )),
         _ if r.active == Some(true) => {
-            Err("the game says a waypoint is set, but its place did not read".into())
+            Err("游戏表示已设置路径点，但无法读取其位置".into())
         }
-        _ => Err("there is no waypoint on the map: place one, then try again".into()),
+        _ => Err("地图上没有路径点：请先放置一个，然后再试".into()),
     }
 }
 
@@ -330,17 +330,17 @@ mod tests {
         assert!(
             choose_waypoint(&r(Some(empty), Some([1500.0, -900.0, 12.0]), Some(false)))
                 .unwrap_err()
-                .contains("none is active")
+                .contains("没有激活")
         );
         assert!(
             choose_waypoint(&r(Some(empty), Some([0.0, 0.0, 0.0]), None))
                 .unwrap_err()
-                .contains("place one")
+                .contains("放置一个")
         );
         assert!(
             choose_waypoint(&r(None, None, Some(true)))
                 .unwrap_err()
-                .contains("did not read")
+                .contains("无法读取")
         );
         assert!(choose_waypoint(&r(None, Some([f32::NAN, 1.0, 0.0]), None)).is_err());
         assert!(choose_waypoint(&r(None, Some([1.0e7, 1.0, 0.0]), None)).is_err());

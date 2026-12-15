@@ -107,7 +107,7 @@ impl Game {
         let key = match row {
             Some(name) if classes::TRAINS.contains(&name.as_str()) => {
                 if live.noted.as_deref() != Some(name.as_str()) {
-                    glog(&format!("{name}: trains and train cars get no ghost"));
+                    glog(&format!("{name}：火车和列车车厢无法生成幽灵预览"));
                     live.noted = Some(name);
                 }
                 None
@@ -168,7 +168,7 @@ impl Game {
             s.in_world = unsafe { self.add_to_world(s.veh) };
             if s.in_world {
                 glog(&format!(
-                    "{:#018x}: in the world after {} ms",
+                    "{:#018x}：{} 毫秒后已加入世界",
                     s.key,
                     s.since.elapsed().as_millis()
                 ));
@@ -213,11 +213,11 @@ impl Game {
                 // SAFETY: forwarded; REQUEST_MODEL takes the key and a flag.
                 let r = unsafe { self.call(N::REQUEST_MODEL, &[key, 1]) };
                 glog(&format!(
-                    "model {key:#018x} asked for ({})",
+                    "已请求模型 {key:#018x}（{}）",
                     if r.is_ok() {
-                        "waiting up to 5 s, nothing blocks"
+                        "最多等待 5 秒，不阻塞"
                     } else {
-                        "REQUEST_MODEL failed"
+                        "REQUEST_MODEL 调用失败"
                     }
                 ));
             }
@@ -226,7 +226,7 @@ impl Game {
                 match unsafe { self.ghost_create(key, ped, me, &mut live.blocks) } {
                     Ok(shown) => {
                         glog(&format!(
-                            "{key:#018x} shown at {:#x} ({:.1} m in front, alpha {}, frozen, collision off, invincible, doors locked)",
+                            "{key:#018x} 已显示于 {:#x}（在前方 {:.1} 米，透明度 {}，冻结，无碰撞，无敌，车门锁定）",
                             shown.veh,
                             ghost::distance(class_of_key(key)),
                             ghost::ALPHA
@@ -235,7 +235,7 @@ impl Game {
                         live.shown = Some(shown);
                     }
                     Err(why) => {
-                        glog(&format!("{key:#018x} not shown: {why}"));
+                        glog(&format!("{key:#018x} 未显示：{why}"));
                         live.machine.lost();
                         self.release_model(key);
                     }
@@ -248,7 +248,7 @@ impl Game {
             }
             Step::GiveUp { key, why } => {
                 glog(&format!(
-                    "{key:#018x} given up ({why}); nothing was created"
+                    "已放弃 {key:#018x}（{why}）；未创建任何内容"
                 ));
                 self.release_model(key);
             }
@@ -265,7 +265,7 @@ impl Game {
         ped: usize,
         me: [f32; 3],
     ) -> Result<([f32; 3], f32), String> {
-        let h = self.heading_of(ped).ok_or("your heading did not read")?;
+        let h = self.heading_of(ped).ok_or("无法读取你的朝向")?;
         let d = ghost::distance(class_of_key(key));
         let (x, y) = (me[0] - h.sin() * d, me[1] + h.cos() * d);
         // SAFETY: forwarded.
@@ -285,13 +285,13 @@ impl Game {
         me: Option<[f32; 3]>,
         blocks: &mut Vec<(Box<Params>, Instant)>,
     ) -> Result<Shown, String> {
-        let me = me.ok_or("your position did not read")?;
+        let me = me.ok_or("无法读取你的位置")?;
         let (id, kind) = self.lookup_model(key)?;
         if kind != archetype::TYPE_VEHICLE {
-            return Err("that model is not a vehicle".into());
+            return Err("该模型不是载具".into());
         }
         if !self.model_id_loaded(id)? {
-            return Err("the model is not in memory".into());
+            return Err("模型尚未载入内存".into());
         }
         // SAFETY: forwarded.
         let (at, heading) = unsafe { self.ghost_place(key, ped, me) }?;
@@ -302,7 +302,7 @@ impl Game {
             Err(why) => {
                 self.delete_vehicle_ptr(veh);
                 return Err(format!(
-                    "no script reference ({why}); the vehicle was deleted again"
+                    "没有脚本引用（{why}）；已重新删除该载具"
                 ));
             }
         };
@@ -344,7 +344,7 @@ impl Game {
         let Some(s) = live.shown.as_mut() else { return };
         if !self.still_ours(s.veh, s.key) {
             glog(&format!(
-                "{:#018x}: the game removed the ghost itself; forgotten",
+                "{:#018x}：游戏自行移除了幽灵预览；已遗忘",
                 s.key
             ));
             let key = s.key;
@@ -375,7 +375,7 @@ impl Game {
                     )
                 };
                 s.anchor = me;
-                glog(&format!("put in front of you again: {set:?}"));
+                glog(&format!("已重新放到你面前：{set:?}"));
             }
         }
     }
@@ -392,9 +392,9 @@ impl Game {
         let Some(s) = live.shown.take() else { return };
         if self.still_ours(s.veh, s.key) {
             let ok = self.delete_vehicle_ptr(s.veh);
-            glog(&format!("{:#018x} deleted ({why}): {ok}", s.key));
+            glog(&format!("{:#018x} 已删除（{why}）：{ok}", s.key));
         } else {
-            glog(&format!("{:#018x} already gone ({why})", s.key));
+            glog(&format!("{:#018x} 已不存在（{why}）", s.key));
         }
     }
 
@@ -432,7 +432,7 @@ impl Game {
             Engine::VehiclePool,
             Engine::EntityMakeRef,
         ]) {
-            return Err(format!("VIper's engine site {site} was not found"));
+            return Err(format!("未找到 VIper 引擎站点 {site}"));
         }
         let ctor = self.eng(Engine::VehParamsCtor)?;
         let create = self.eng(Engine::CreateVehicleFromParams)?;
@@ -464,10 +464,10 @@ impl Game {
                 }
             }
             let n = read_u32(counter)
-                .ok_or("the vehicle counter does not read")?
+                .ok_or("无法读取载具计数器")?
                 .wrapping_add(1);
             if !mem::write(counter, &n.to_le_bytes()) {
-                return Err("the vehicle counter could not be written".into());
+                return Err("无法写入载具计数器".into());
             }
             put(p + vp::COUNTER, &n.to_le_bytes());
             put(p + vp::HAS_VARIATION, &[0]);
@@ -476,7 +476,7 @@ impl Game {
             if veh == 0 {
                 self.release_params(params);
                 return Err(
-                    "the game refused to create it (vehicle pool full or the model not ready)"
+                    "游戏拒绝创建载具（载具池已满或模型未就绪）"
                         .into(),
                 );
             }

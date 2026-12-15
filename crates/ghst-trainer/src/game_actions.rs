@@ -383,27 +383,27 @@ enum Command {
 
 fn parse_command(text: &str) -> Result<Command, String> {
     let mut words = text.split_whitespace();
-    let name = words.next().ok_or("an empty command")?;
+    let name = words.next().ok_or("命令为空")?;
     let rest: Vec<&str> = words.collect();
     let int = |i: usize| -> Result<i32, String> {
         let word = rest
             .get(i)
-            .ok_or_else(|| format!("{name}: a number is missing"))?;
+            .ok_or_else(|| format!("{name}：缺少一个数字"))?;
         word.parse::<i32>()
-            .map_err(|_| format!("{name}: {word} is not a number"))
+            .map_err(|_| format!("{name}：{word} 不是数字"))
     };
     let float = |i: usize| -> Result<f32, String> {
         let word = rest
             .get(i)
-            .ok_or_else(|| format!("{name}: a number is missing"))?;
+            .ok_or_else(|| format!("{name}：缺少一个数字"))?;
         word.parse::<f32>()
             .ok()
             .filter(|v| v.is_finite())
-            .ok_or_else(|| format!("{name}: {word} is not a number"))
+            .ok_or_else(|| format!("{name}：{word} 不是数字"))
     };
     Ok(Command::Do(match name {
         "info" => Request::Info,
-        "cheat" => Request::Cheat(u32::try_from(int(0)?).map_err(|_| "cheat: a number from 0 on")?),
+        "cheat" => Request::Cheat(u32::try_from(int(0)?).map_err(|_| "作弊码：需为不小于 0 的数字")?),
         "wanted" => Request::Wanted(int(0)?),
         "time" => Request::Time {
             hour: int(0)?,
@@ -419,13 +419,13 @@ fn parse_command(text: &str) -> Result<Command, String> {
                 Ok(index) => Request::Weather(index),
                 Err(_) => return Ok(Command::WeatherNamed(word.to_owned())),
             },
-            None => return Err("weather: a type's number or name, or free".into()),
+            None => return Err("天气：类型编号或名称，或 free".into()),
         },
         "spawn" => {
-            let word = rest.first().ok_or("spawn: a model's name or 0x key")?;
+            let word = rest.first().ok_or("生成：模型名称或 0x 键值")?;
             Request::Spawn(match word.strip_prefix("0x") {
                 Some(hex) => u64::from_str_radix(hex, 16)
-                    .map_err(|_| format!("spawn: {word} is not a key"))?,
+                    .map_err(|_| format!("生成：{word} 不是有效的键值"))?,
                 None => model_key(word),
             })
         }
@@ -433,7 +433,7 @@ fn parse_command(text: &str) -> Result<Command, String> {
         "teleport" => Request::Teleport {
             to: [float(0)?, float(1)?, float(2)?],
         },
-        _ => return Err(format!("{name}: not a command")),
+        _ => return Err(format!("{name}：不是有效命令")),
     }))
 }
 
@@ -445,14 +445,14 @@ fn parse_script(text: &str) -> Result<Vec<(f32, Command)>, String> {
         .map(|part| {
             let (at, command) = part
                 .split_once(':')
-                .ok_or_else(|| format!("{part}: expected <seconds>:<command>"))?;
+                .ok_or_else(|| format!("{part}：应为 <秒数>:<命令>"))?;
             let at = at
                 .trim()
                 .parse::<f32>()
                 .ok()
                 .filter(|s| s.is_finite() && *s >= 0.0);
             Ok((
-                at.ok_or_else(|| format!("{part}: the seconds do not read"))?,
+                at.ok_or_else(|| format!("{part}：无法读取秒数"))?,
                 parse_command(command)?,
             ))
         })
@@ -614,16 +614,16 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn wanted_sites(&self, level: i32) -> Result<String, String> {
-        let missing = "the title's code for it was not found";
+        let missing = "未找到游戏本体中对应的代码";
         let level = level.clamp(0, 6);
-        let ped = self.ped().ok_or("no player")?;
+        let ped = self.ped().ok_or("没有玩家")?;
         let Some(set) = self.at(Site::WantedSet) else {
             return Err(missing.into());
         };
         // SAFETY: forwarded from this function's contract.
-        let now = unsafe { self.wanted_level(ped) }.ok_or("the player has no wanted state")?;
+        let now = unsafe { self.wanted_level(ped) }.ok_or("玩家没有通缉状态")?;
         if now == level {
-            return Ok(format!("wanted level already {level}"));
+            return Ok(format!("通缉等级已经是 {level}"));
         }
         let set: unsafe extern "win64" fn(usize, i32, u32, u32, u32) =
             // SAFETY: the address of the title's function, found by its pattern.
@@ -644,7 +644,7 @@ impl Game {
         // SAFETY: forwarded from this function's contract.
         let after = unsafe { self.wanted_level(ped) }.unwrap_or(-1);
         WANTED.store(after, Ordering::Relaxed);
-        Ok(format!("wanted level {now} -> {level} asked, now {after}"))
+        Ok(format!("通缉等级 {now} → 请求 {level}，现在为 {after}"))
     }
 
     /// Does one request.
@@ -652,12 +652,12 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn perform(&self, request: &Request, frame: u64) -> Result<String, String> {
-        let missing = "the title's code for it was not found";
+        let missing = "未找到游戏本体中对应的代码";
         match *request {
             Request::Cheat(number) => {
                 if number >= places::CHEATS {
                     return Err(format!(
-                        "cheat {number}: the title's table has {} cheats",
+                        "作弊码 {number}：游戏本体的表中共有 {} 个作弊码",
                         places::CHEATS
                     ));
                 }
@@ -670,7 +670,7 @@ impl Game {
                 let handler = mem::read_u64(table + number as usize * 8).unwrap_or(0) as usize;
                 if !(self.base..self.base + self.size).contains(&handler) {
                     return Err(format!(
-                        "cheat {number}: the table's entry is not code of the title"
+                        "作弊码 {number}：表中条目不是游戏本体的代码"
                     ));
                 }
                 let dispatch: unsafe extern "win64" fn(*const u32) =
@@ -678,7 +678,7 @@ impl Game {
                     unsafe { std::mem::transmute(dispatch) };
                 // SAFETY: what the title does with a typed cheat: the dispatcher with the cheat's number.
                 unsafe { dispatch(&number) };
-                Ok(format!("cheat {number} run by the title"))
+                Ok(format!("作弊码 {number} 已由游戏本体执行"))
             }
             // SAFETY: forwarded from this function's contract.
             Request::Wanted(level) => unsafe { self.wanted(level) },
@@ -688,7 +688,7 @@ impl Game {
                 second,
             } => {
                 if !valid_time(hour, minute, second) {
-                    return Err(format!("{hour}:{minute}:{second} is not a time of day"));
+                    return Err(format!("{hour}:{minute}:{second} 不是有效的时间"));
                 }
                 let Some(set) = self.at(Site::ClockSet) else {
                     return Err(missing.into());
@@ -702,7 +702,7 @@ impl Game {
                 Ok(format!("time {before:?} -> {:?}", self.clock()))
             }
             Request::Hour(hour) => {
-                let (_, minute, _) = self.clock().ok_or("the clock does not read")?;
+                let (_, minute, _) = self.clock().ok_or("无法读取时钟")?;
                 // SAFETY: forwarded from this function's contract.
                 unsafe {
                     self.perform(
@@ -716,7 +716,7 @@ impl Game {
                 }
             }
             Request::Hours(by) => {
-                let (hour, minute, second) = self.clock().ok_or("the clock does not read")?;
+                let (hour, minute, second) = self.clock().ok_or("无法读取时钟")?;
                 let hour = (hour + by).rem_euclid(24);
                 // SAFETY: forwarded from this function's contract.
                 unsafe {
@@ -734,18 +734,18 @@ impl Game {
                 let at = self.at(Site::ClockPaused).ok_or(missing)?;
                 // The title's own setter is this one store.
                 if !mem::write(at, &[u8::from(paused)]) {
-                    return Err("the clock's switch could not be written".into());
+                    return Err("无法写入时钟开关".into());
                 }
                 Ok(format!(
-                    "clock {}",
-                    if paused { "stopped" } else { "running" }
+                    "时钟 {}",
+                    if paused { "已停止" } else { "运行中" }
                 ))
             }
             Request::Weather(index) => {
-                let weather = self.weather().ok_or("the weather table does not read")?;
+                let weather = self.weather().ok_or("无法读取天气表")?;
                 if index as usize >= weather.hashes.len() {
                     return Err(format!(
-                        "weather {index}: the title has {} types",
+                        "天气 {index}：游戏本体共有 {} 种类型",
                         weather.hashes.len()
                     ));
                 }
@@ -759,12 +759,12 @@ impl Game {
                 unsafe { force(index, 0) };
                 let after = self.weather().map(|w| (w.prev, w.next, w.forced as i32));
                 Ok(format!(
-                    "weather type {index} forced (was {} -> {}), now {after:?}",
+                    "天气类型 {index} 已强制（原 {} → {}），现在 {after:?}",
                     weather.prev, weather.next
                 ))
             }
             Request::WeatherFreeze => {
-                let weather = self.weather().ok_or("the weather table does not read")?;
+                let weather = self.weather().ok_or("无法读取天气表")?;
                 // SAFETY: forwarded from this function's contract.
                 unsafe { self.perform(&Request::Weather(weather.next), frame) }
             }
@@ -777,11 +777,11 @@ impl Game {
                     unsafe { std::mem::transmute(clear) };
                 // SAFETY: the title's own function, which takes nothing.
                 unsafe { clear() };
-                Ok("weather runs again".into())
+                Ok("天气恢复正常".into())
             }
             Request::Spawn(key) if self.natives.find(nat::N::REQUEST_MODEL.hash).is_some() => {
                 // SAFETY: forwarded from this function's contract.
-                unsafe { self.ghost_stop("you are spawning a vehicle") };
+                unsafe { self.ghost_stop("你正在生成载具") };
                 // v0.3.1 spawned at once and a model not yet in memory gave nothing. The model is asked for first
                 // (REQUEST_MODEL with the 64-bit key, as MandyMenu does: `src/spawn.rs:536-552`, GPL-3.0) and held
                 // for SPAWN_HOLD before the spawn; HAS_MODEL_LOADED is not polled (MandyMenu: it faults off a script).
@@ -789,14 +789,14 @@ impl Game {
                 unsafe { self.call(nat::N::REQUEST_MODEL, &[key, 1]) }?;
                 *SPAWN_HELD.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, Instant::now()));
                 Ok(format!(
-                    "vehicle {key:#018x}: model asked for, spawned in {} ms (model hold)",
+                    "载具 {key:#018x}：已请求模型，将在 {} 毫秒后生成（模型保持）",
                     SPAWN_HOLD.as_millis()
                 ))
             }
             Request::Spawn(key) | Request::SpawnHeld(key) => {
                 // SAFETY: forwarded from this function's contract.
-                unsafe { self.ghost_stop("you are spawning a vehicle") };
-                let ped = self.ped().ok_or("no player")?;
+                unsafe { self.ghost_stop("你正在生成载具") };
+                let ped = self.ped().ok_or("没有玩家")?;
                 let spawn = self.spawn_function()?;
                 let call: unsafe extern "win64" fn(u64) =
                     // SAFETY: the function the title's vehicle cheats call, taken from their code.
@@ -805,19 +805,19 @@ impl Game {
                 let me = self.position_of(ped);
                 let water = match (class, me) {
                     (Class::Land, _) => None,
-                    (Class::Boat, None) => return Err("Boat not spawned: your position did not read, so the water near you could not be checked.".into()),
+                    (Class::Boat, None) => return Err("船只未生成：无法读取你的位置，因此无法检查你附近的水域。".into()),
                     // SAFETY: forwarded from this function's contract.
                     (Class::Boat, Some(me)) => match unsafe { self.water_near(me, false) } {
                         Ok(Some(w)) => Some(w),
                         Ok(None) => return Err(format!(
-                            "Boat not spawned: there is no open water within {:.0} m of you. Go to the shore, a dock or onto the water, then try again.",
+                            "船只未生成：你周围 {:.0} 米内没有开阔水域。请到岸边、码头或水面上再试。",
                             place::WATER_NEAR
                         )),
-                        Err(why) => return Err(format!("Boat not spawned: the water near you could not be checked ({why}).")),
+                        Err(why) => return Err(format!("船只未生成：无法检查你附近的水域（{why}）。")),
                     },
                     // SAFETY: forwarded from this function's contract.
                     (Class::Aircraft { floats: false }, Some(me)) => match unsafe { self.water_near(me, true) } {
-                        Ok(Some(_)) => return Err("Aircraft not spawned: you are on the water, and it would sink. Go ashore first (the Dodo and the Sea Sparrow float).".into()),
+                        Ok(Some(_)) => return Err("飞行器未生成：你正处于水面上，它会被淹没。请先上岸（Dodo 和 Sea Sparrow 可以漂浮）。".into()),
                         Ok(None) => None,
                         Err(why) => {
                             log(&format!("update {frame}: spawn: the water under you could not be checked ({why}); the aircraft is spawned anyway"));
@@ -828,20 +828,20 @@ impl Game {
                 };
                 let ground = match (self.watch_spawn(key, frame, water), water) {
                     (Ok(()), Some([x, y, h])) => format!(
-                        "it is set on the water at ({x:.1}, {y:.1}, {h:.1}) when it shows up"
+                        "它出现时会被放到水面 ({x:.1}, {y:.1}, {h:.1})"
                     ),
-                    (Ok(()), None) => "it is set on the ground when it shows up".to_owned(),
+                    (Ok(()), None) => "它出现时会被放到地面上".to_owned(),
                     (Err(why), Some(_)) => {
                         return Err(format!(
-                            "Boat not spawned: it could not be moved onto the water ({why})."
+                            "船只未生成：无法将其移到水面上（{why}）。"
                         ));
                     }
-                    (Err(why), None) => format!("it is left where the game puts it: {why}"),
+                    (Err(why), None) => format!("它会留在游戏默认放置的位置：{why}"),
                 };
                 // SAFETY: what the title's vehicle cheats do on this thread: the spawn with a model's key.
                 unsafe { call(key) };
                 Ok(format!(
-                    "vehicle {key:#018x} asked of the title's spawn (+{:#x}); {ground}",
+                    "载具 {key:#018x} 已请求游戏本体生成（+{:#x}）；{ground}",
                     spawn - self.base
                 ))
             }
@@ -852,7 +852,7 @@ impl Game {
                 let me = unsafe { self.native(PLAYER_PED_ID, &[]) }.unwrap_or([0; 4]);
                 // SAFETY: as above; SET_ENTITY_INVINCIBLE with the reference's two slots and on or off.
                 let native = if me[0] == 0 && me[1] == 0 {
-                    Err("no player reference".to_owned())
+                    Err("没有玩家引用".to_owned())
                 } else {
                     unsafe { self.native(SET_ENTITY_INVINCIBLE, &[me[0], me[1], u64::from(on)]) }
                         .map(|_| "SET_ENTITY_INVINCIBLE".to_owned())
@@ -861,13 +861,13 @@ impl Game {
                 // since the native alone was reported broken.
                 let fallback = self.god_damage_fallback(on);
                 let text =
-                    |r: Result<String, String>| r.unwrap_or_else(|why| format!("not done: {why}"));
+                    |r: Result<String, String>| r.unwrap_or_else(|why| format!("未完成：{why}"));
                 if let (Err(a), Err(b)) = (&native, &fallback) {
-                    return Err(format!("god mode: {a} and {b}"));
+                    return Err(format!("无敌模式：{a} 且 {b}"));
                 }
                 let how = format!("{}; {}", text(native), text(fallback));
                 Ok(format!(
-                    "god mode {} ({how}; the player's reference {:#x} {:#x})",
+                    "无敌模式 {}（{how}；玩家引用 {:#x} {:#x}）",
                     if on { "on" } else { "off" },
                     me[0],
                     me[1]
@@ -877,7 +877,7 @@ impl Game {
                 // SAFETY: forwarded from this function's contract; PLAYER_PED_ID takes no arguments.
                 let me = unsafe { self.native(PLAYER_PED_ID, &[]) }?;
                 if me[0] == 0 {
-                    return Err("no player reference".into());
+                    return Err("没有玩家引用".into());
                 }
                 let [x, y, z] = to.map(f32::to_bits);
                 let place = [u64::from(x) | u64::from(y) << 32, u64::from(z)];
@@ -946,10 +946,10 @@ impl Game {
         let rva = self
             .natives
             .find(hash)
-            .ok_or_else(|| format!("native {hash:#018x}: not found in this executable"))?;
+            .ok_or_else(|| format!("原生函数 {hash:#018x}：此可执行文件中未找到"))?;
         if args.len() > NATIVE_SLOTS {
             return Err(format!(
-                "native {hash:#018x}: at most {NATIVE_SLOTS} arguments"
+                "原生函数 {hash:#018x}：最多 {NATIVE_SLOTS} 个参数"
             ));
         }
         // SAFETY: a handler the scan found in the image; the rest is the caller's contract.
@@ -962,7 +962,7 @@ impl Game {
     pub(super) fn spawn_function(&self) -> Result<usize, String> {
         let table = self
             .at(Site::CheatTable)
-            .ok_or("the title's cheat table was not found")?;
+            .ok_or("未找到游戏本体的作弊码表")?;
         let mut target = None;
         let mut seen = 0;
         for slot in 0..places::CHEATS as usize {
@@ -979,7 +979,7 @@ impl Game {
                 continue;
             };
             if target.is_some_and(|t| t != to) {
-                return Err("the vehicle cheats call different functions".into());
+                return Err("载具作弊码调用了不同的函数".into());
             }
             target = Some(to);
             seen += 1;
@@ -987,7 +987,7 @@ impl Game {
         match target {
             Some(to) if seen >= 2 && (self.base..self.base + self.size).contains(&to) => Ok(to),
             _ => Err(format!(
-                "the title's vehicle spawn was not found ({seen} cheats of its form)"
+                "未找到游戏本体的载具生成函数（发现 {seen} 个相似作弊码）"
             )),
         }
     }
@@ -1687,9 +1687,9 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             asked(
                 Request::God(on),
                 if on {
-                    "上帝模式：已请求游戏让玩家无敌。"
+                    "无敌模式：已请求游戏让玩家无敌。"
                 } else {
-                    "上帝模式已关闭。"
+                    "无敌模式已关闭。"
                 }
                 .into(),
             )
@@ -1785,7 +1785,7 @@ fn run_script(script: Vec<(f32, Command)>) {
                             Some(index) => Request::Weather(index as u32),
                             None => {
                                 log(&format!(
-                                    "at {at} s: the title has no weather type named {name}"
+                                    "在 {at} 秒：游戏本体没有名为 {name} 的天气类型"
                                 ));
                                 continue;
                             }

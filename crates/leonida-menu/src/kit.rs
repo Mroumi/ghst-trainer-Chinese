@@ -8,10 +8,10 @@ use crate::parts_data::{
 
 /// Player > Money > BuckMe: (row id, label, dollars). Each is one press, paid by the game's own deposit.
 pub const BUCKME_PRESETS: [(&str, &str, i64); 4] = [
-    ("bank.add.10000", "+$10,000 to BuckMe", 10_000),
-    ("bank.add.100000", "+$100,000 to BuckMe", 100_000),
-    ("bank.add.1000000", "+$1,000,000 to BuckMe", 1_000_000),
-    ("bank.add.10000000", "+$10,000,000 to BuckMe", 10_000_000),
+    ("bank.add.10000", "+$10,000 存入 BuckMe", 10_000),
+    ("bank.add.100000", "+$100,000 存入 BuckMe", 100_000),
+    ("bank.add.1000000", "+$1,000,000 存入 BuckMe", 1_000_000),
+    ("bank.add.10000000", "+$10,000,000 存入 BuckMe", 10_000_000),
 ];
 
 /// The dollars of a BuckMe row, if `id` is one.
@@ -154,8 +154,8 @@ mod tests {
         all.dedup();
         assert_eq!(all.len(), n, "a part id is in two tables");
         assert!(MAX_PERFORMANCE.iter().all(|p| ENGINE.iter().chain(TRANSMISSION.iter()).any(|e| e.1 == *p)));
-        assert_eq!(TINT_LABELS[10], "Limo Tint");
-        assert_eq!(NEON_LABELS, ["Blue", "White", "Hot Pink", "Green"]);
+        assert_eq!(TINT_LABELS[10], "豪华轿车贴膜");
+        assert_eq!(NEON_LABELS, ["蓝色", "白色", "亮粉色", "绿色"]);
     }
 
     #[test]

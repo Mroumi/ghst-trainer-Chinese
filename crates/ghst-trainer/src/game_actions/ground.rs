@@ -118,21 +118,21 @@ pub(super) fn waypoint_plan(seen: Option<VehicleSeen>) -> Result<Option<Ride>, S
     // own vehicle info already says you are in this one, so a place that does not read there must not refuse.
     if !s.via_pointer && s.distance.is_none_or(|d| d > VEHICLE_NEAR) {
         return Err(format!(
-            "the vehicle the game gave is not within {VEHICLE_NEAR:.0} m of you (or its place did not read: {:?})",
+            "游戏给出的载具不在你 {VEHICLE_NEAR:.0} 米范围内(或其位置未能读取：{:?})",
             s.distance
         ));
     }
     // Refused only when the game names someone else as the driver; an unreadable driver is not a passenger.
     if s.driving == Some(false) {
         return Err(format!(
-            "you're not the driver (the driver is {:x?}, you are {:x?}); only the driver takes the vehicle along",
+            "你不是驾驶员(驾驶员是 {:x?}，你是 {:x?})；只有驾驶员才能把载具一起带走",
             s.driver, s.me
         ));
     }
     match s.ride {
-        None => Err("your vehicle's model did not read".into()),
-        Some(Ride::Train) => Err("you're in a train, and trains stay on their tracks".into()),
-        Some(Ride::Aircraft) => Err("aircraft aren't taken to the waypoint; land and get out first".into()),
+        None => Err("你的载具型号未能读取".into()),
+        Some(Ride::Train) => Err("你在火车上，而火车不会离开轨道".into()),
+        Some(Ride::Aircraft) => Err("飞行器不会被带到导航点；请先降落并下机".into()),
         Some(ride) => Ok(Some(ride)),
     }
 }
@@ -373,7 +373,7 @@ impl Game {
             Ok(ride) => ride,
             Err(why) => {
                 log(&format!("teleport: refused by a gate: {why}"));
-                return Err(format!("teleport: not done: {why}"));
+                return Err(format!("传送：未完成：{why}"));
             }
         };
         log(&format!(
@@ -384,33 +384,33 @@ impl Game {
             // SAFETY: forwarded; the water right at the waypoint (only_here).
             let Some([wx, wy, wz]) = unsafe { self.water_near([x, y, high], true) }? else {
                 return Err(format!(
-                    "teleport: not done: no open water at the waypoint ({x:.1}, {y:.1}); a boat is not put on land"
+                    "传送：未完成：导航点处没有开阔水面({x:.1}, {y:.1})；船只不会放到陆地上"
                 ));
             };
             let at = [wx, wy, wz + place::BOAT_ABOVE_WATER];
             // SAFETY: as above; the boat the player drives, live this update.
             unsafe { self.move_vehicle(pointer, handle, at, true) }
-                .map_err(|why| format!("teleport: your boat could not be moved: {why}"))?;
+                .map_err(|why| format!("传送：你的船无法移动：{why}"))?;
             return Ok(format!(
-                "teleport: your boat onto the water at the waypoint ({wx:.1}, {wy:.1}, surface {wz:.1})"
+                "传送：你的船已下到导航点的水面({wx:.1}, {wy:.1}，水面 {wz:.1})"
             ));
         }
         let (target, vehicle) = match (ride, pointer) {
             (Some(_), Some(v)) => (v, true),
-            _ => (self.ped().ok_or("there is no player")?, false),
+            _ => (self.ped().ok_or("没有玩家")?, false),
         };
         // The vehicle is always moved by its handle too (the native that works for every class).
         let carried = handle.filter(|_| ride.is_some());
         *landing_vehicle() = carried;
-        let what = if ride.is_some() { "your vehicle" } else { "you" };
+        let what = if ride.is_some() { "你的载具" } else { "你" };
         if ride.is_some() {
             // SAFETY: as above; the vehicle the player drives, live this update.
             unsafe { self.move_vehicle(pointer, carried, [x, y, high], true) }
-                .map_err(|why| format!("teleport: {what} could not be moved: {why}"))?;
+                .map_err(|why| format!("传送：{what}无法移动：{why}"))?;
         } else {
             // SAFETY: as above; the player, live this update.
             unsafe { self.set_position(target, [x, y, high], true) }
-                .map_err(|why| format!("{what} could not be moved: {why}"))?;
+                .map_err(|why| format!("{what}无法移动：{why}"))?;
         }
         *landing() = Some((
             Landing {
@@ -424,8 +424,8 @@ impl Game {
         ));
         refresh_busy();
         Ok(format!(
-            "teleport: {what} to the waypoint ({x:.1}, {y:.1}, from {from}); terrain height {}; waiting at height {high:.1} for the ground to load",
-            terrain.map_or("not loaded".to_owned(), |h| format!("{h:.1}"))
+            "传送：{what}已到达导航点({x:.1}, {y:.1}，来自 {from})；地面高度 {}；正在高度 {high:.1} 等待地面加载",
+            terrain.map_or("未加载".to_owned(), |h| format!("{h:.1}"))
         ))
     }
 
@@ -449,12 +449,12 @@ impl Game {
         // SAFETY: as above.
         let setter = pointer.map(|v| unsafe { self.set_position(v, at, warp) });
         let say = |r: &Option<Result<(), String>>| match r {
-            None => "not tried (no reference)".to_owned(),
-            Some(Ok(())) => "ok".to_owned(),
-            Some(Err(why)) => format!("refused: {why}"),
+            None => "未尝试（无引用）".to_owned(),
+            Some(Ok(())) => "成功".to_owned(),
+            Some(Err(why)) => format!("被拒绝：{why}"),
         };
         let line = format!(
-            "move to ({:.1}, {:.1}, {:.1}): by the SET_ENTITY_COORDS native {}; by the engine's setter {}",
+            "移动到 ({:.1}, {:.1}, {:.1})：通过 SET_ENTITY_COORDS 原生函数 {}；通过引擎设置器 {}",
             at[0],
             at[1],
             at[2],
@@ -569,7 +569,7 @@ impl Game {
                     if let Some(h) = carried
                         && let Err(why) = self.put(h, [l.x, l.y, z])
                     {
-                        log(&format!("update {frame}: teleport: the vehicle (by its handle) not set down: {why}"));
+                        log(&format!("update {frame}: 传送：载具（按其句柄）未放置到地面：{why}"));
                     }
                     if l.vehicle {
                         let _ = self.place_on_ground(target);
@@ -812,10 +812,10 @@ mod waypoint_tests {
         assert!(waypoint_plan(seen(Some(Ride::Land), Some(31.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Land), None, Some(true))).is_err());
         // Another ped is the driver: refused, and the driver and you are in the message.
-        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("not the driver"));
+        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("驾驶员"));
         assert!(waypoint_plan(seen(Some(Ride::Aircraft), Some(1.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Train), Some(1.0), Some(true))).is_err());
-        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("model"));
+        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("型号"));
     }
 
     #[test]

@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::model::{Badge, Page};
 
 /// The note added to the help of a row that likely can't work under SixM.
-pub const NOTE: &str = "May not work in 6M";
+pub const NOTE: &str = "SixM 中可能无效";
 
 /// How a row is expected to fare under SixM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,15 +142,15 @@ pub fn risk(id: &str) -> Risk {
 /// Why a row may not work under SixM, for the log.
 pub fn why(risk: Risk) -> &'static str {
     match risk {
-        Risk::MenuOnly | Risk::LikelyWorks => "no SixM conflict known for this row",
+        Risk::MenuOnly | Risk::LikelyWorks => "此项目前未发现与 SixM 冲突",
         Risk::Ownership => {
-            "the car or person may be a SixM replica owned by another player; the game's network-control natives are stubs in this build"
+            "车辆或行人可能是其他玩家拥有的 SixM 复制体；此版本中游戏的网络控制原生函数是空实现"
         }
         Risk::Server => {
-            "SixM or the server sets this itself while you are connected (clock, weather, wanted level, population or time scale)"
+            "连接时 SixM 或服务器会自行设置此项（时钟、天气、通缉等级、人口或时间缩放）"
         }
         Risk::Story => {
-            "this row uses story systems (story save, money, bank, garage, leads, missions) that a SixM free-roam session may not run"
+            "此项目使用剧情系统（剧情存档、金钱、银行、车库、线索、任务），SixM 自由模式会话可能无法运行"
         }
     }
 }

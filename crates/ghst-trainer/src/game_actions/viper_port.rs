@@ -199,14 +199,14 @@ fn missing_natives(game: &Game, list: &[(&str, u64)]) -> Option<String> {
     list.iter()
         .find(|(_, h)| game.natives.find(*h).is_none())
         .map(|(name, _)| {
-            format!("Not in this executable: the title's native {name} was not found.")
+            format!("此可执行文件中没有：未找到游戏的 native {name}。")
         })
 }
 
 fn missing_sites(game: &Game, sites: &[Engine]) -> Option<String> {
     game.engine
         .first_missing(sites)
-        .map(|name| format!("Not in this executable: VIper's {name} site was not found."))
+        .map(|name| format!("此可执行文件中没有：未找到 VIper 的 {name} 站点。"))
 }
 
 fn patches_off() -> String {
@@ -326,7 +326,7 @@ impl Game {
         let ped = mem::read_u64(at).unwrap_or(0) as usize;
         plausible(ped)
             .then_some(ped)
-            .ok_or_else(|| "there is no player".into())
+            .ok_or_else(|| "没有玩家".into())
     }
 
     fn entity_id(&self, ent: usize) -> Option<u32> {
@@ -351,10 +351,10 @@ impl Game {
     pub(super) fn ahead_of(&self, ent: usize, metres: f32) -> Result<[f32; 3], String> {
         let at = self
             .position_of(ent)
-            .ok_or("the player's position did not read")?;
+            .ok_or("无法读取玩家位置")?;
         let h = self
             .heading_of(ent)
-            .ok_or("the player's heading did not read")?;
+            .ok_or("无法读取玩家朝向")?;
         Ok(add(at, [-(h.sin()) * metres, h.cos() * metres, 0.0]))
     }
 
@@ -363,7 +363,7 @@ impl Game {
         let p = mem::read_u64(g).unwrap_or(0) as usize;
         plausible(p).then_some(p).ok_or_else(|| {
             format!(
-                "{} pool is not there",
+                "{} 对象池不存在",
                 eng::ENGINE_SITES[site as usize].viper
             )
         })
@@ -377,7 +377,7 @@ impl Game {
         let flags = mem::read_u64(p + eng::pool::FLAGS).unwrap_or(0) as usize;
         let mask = read_u32(p + eng::pool::LIVE_MASK).unwrap_or(0);
         if !plausible(storage) || stride == 0 || !plausible(flags) {
-            return Err("a pool's storage did not read".into());
+            return Err("无法读取对象池存储".into());
         }
         let mut out = Vec::new();
         // One read for every slot's flags (the sweep of v0.5.6 runs this a few times a second); a slot at a time if
@@ -409,7 +409,7 @@ impl Game {
                 )(hash, &raw mut id, 0)
             };
         if arch == 0 || id & archetype::INVALID_MODEL_ID == archetype::INVALID_MODEL_ID {
-            return Err("unknown model".into());
+            return Err("未知模型".into());
         }
         let kind = mem::read_vec(arch + archetype::MODEL_TYPE, 1)
             .map(|b| b[0] & archetype::MODEL_TYPE_MASK)
@@ -477,13 +477,13 @@ impl Game {
                 Ok("applied") => {
                     CP_SAID.store(false, Ordering::Relaxed);
                     log(&format!(
-                        "update {frame}: skip checkpoint: a mission loaded; its scripts patched"
+                        "update {frame}: 失败时跳过检查点：已加载任务；其脚本已打补丁"
                     ));
                     knobs::notify("失败时跳过检查点：已应用到本任务。", false);
                 }
                 Ok(NOT_IN_MISSION) if !CP_SAID.swap(true, Ordering::Relaxed) => {
                     log(&format!(
-                        "update {frame}: skip checkpoint: the mission ended; waiting for the next"
+                        "update {frame}: 失败时跳过检查点：任务已结束；等待下一个任务"
                     ));
                 }
                 Ok(_) => {}
@@ -646,7 +646,7 @@ impl Game {
         };
         if chosen.is_none() {
             let _ = self.set_score(char_hash, original);
-            return Err("could not match criminal status tier".into());
+            return Err("无法匹配犯罪状态等级".into());
         }
         Ok(true)
     }
@@ -691,7 +691,7 @@ impl Game {
         let player = self.local_ped()?;
         let center = self
             .position_of(player)
-            .ok_or("the player's position did not read")?;
+            .ok_or("无法读取玩家位置")?;
         let keep = self.player_vehicle_ptr().unwrap_or(0);
         let r2 = CLEAR_RADIUS * CLEAR_RADIUS;
         let near = |e: usize| {
@@ -792,7 +792,7 @@ impl Game {
         ] {
             if self.natives.find(n.hash).is_none() {
                 return Err(format!(
-                    "the game's native {} was not found, so nothing is removed",
+                    "未找到游戏 native {}，因此不会移除任何内容",
                     n.name
                 ));
             }
@@ -801,7 +801,7 @@ impl Game {
         let player = self.local_ped()?;
         let center = self
             .position_of(player)
-            .ok_or("the player's position did not read")?;
+            .ok_or("无法读取玩家位置")?;
         let keep = self.player_vehicle_ptr().unwrap_or(0);
         // A car you drove stays yours after you get out: every vehicle you are seen in is remembered, and the one
         // the game names as the last you used (where it stands now) is spared too.
@@ -1139,7 +1139,7 @@ impl Game {
         }
         let h = self.model_of(me);
         (h != 0).then_some(h).ok_or_else(|| {
-            "no companion model (set companion in ghst-trainer.ini, or stand near a ped)".into()
+            "没有同伴模型（请在 ghst-trainer.ini 中设置 companion，或站在行人附近）".into()
         })
     }
 
@@ -1219,7 +1219,7 @@ impl Game {
             + std::f32::consts::PI;
         let ptr = unsafe { self.create_ped(id, at, heading)? };
         Ok(format!(
-            "spawned ped {hash:#x} at ({:.1}, {:.1}, {:.1}) ptr {ptr:#x}",
+            "已生成行人 {hash:#x} 于 ({:.1}, {:.1}, {:.1})，指针 {ptr:#x}",
             at[0], at[1], at[2]
         ))
     }
@@ -1253,7 +1253,7 @@ impl Game {
         let at = [at[0], at[1], z];
         let ptr = unsafe { self.create_object(hash, at, heading)? };
         let line = format!(
-            "spawned object {hash:#x} at ({:.1}, {:.1}, {:.1}) ptr {ptr:#x}",
+            "已生成物体 {hash:#x} 于 ({:.1}, {:.1}, {:.1})，指针 {ptr:#x}",
             at[0], at[1], at[2]
         );
         knobs::notify("道具已放置", false);
@@ -1290,7 +1290,7 @@ impl Game {
         heading: f32,
     ) -> Result<usize, String> {
         if !at.iter().all(|c| c.is_finite()) || !heading.is_finite() {
-            return Err("position and heading must be finite".into());
+            return Err("位置和朝向必须是有限数值".into());
         }
         let init = unsafe {
             std::mem::transmute::<
@@ -1365,12 +1365,12 @@ impl Game {
         }
         (ped != 0 && plausible(ped))
             .then_some(ped)
-            .ok_or_else(|| "ped creation refused (pool full or model not loaded)".into())
+            .ok_or_else(|| "行人创建被拒绝（对象池已满或模型未加载）".into())
     }
 
     unsafe fn create_object(&self, hash: u64, at: [f32; 3], heading: f32) -> Result<usize, String> {
         if !at.iter().all(|c| c.is_finite()) || !heading.is_finite() {
-            return Err("position and heading must be finite".into());
+            return Err("位置和朝向必须是有限数值".into());
         }
         let (s, c) = (heading.sin(), heading.cos());
         #[repr(C, align(32))]
@@ -1391,7 +1391,7 @@ impl Game {
         let ptr = unsafe { create(hash, &m, 1, owner) };
         (ptr != 0 && plausible(ptr))
             .then_some(ptr)
-            .ok_or_else(|| "object creation refused (pool full or unknown model)".into())
+            .ok_or_else(|| "物体创建被拒绝（对象池已满或模型未知）".into())
     }
 }
 
@@ -1404,7 +1404,7 @@ impl Game {
             .map_or(0, |v| (v as u16) as usize)
             .min(1024);
         if !plausible(table) {
-            return Err("the script thread table did not read".into());
+            return Err("无法读取脚本线程表".into());
         }
         let mut progs = Vec::new();
         for i in 0..n {
@@ -1597,9 +1597,9 @@ impl Game {
             forced = true;
         }
         log(&format!(
-            "cutscene: {scenes} anim scene(s) read; {n} skipped{}",
+            "过场动画：读取到 {scenes} 个动画场景；已跳过 {n} 个{}",
             if forced {
-                " (forced: marked skippable first)"
+                "（强制：先标记为可跳过）"
             } else {
                 ""
             }

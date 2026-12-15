@@ -227,7 +227,7 @@ fn note_into(t: &mut Tally, s: Swept, now: Instant) -> Vec<String> {
 pub fn state_line(traffic: Option<&str>, peds: Option<&str>) -> String {
     let part = |what: &str, level: Option<&str>| match level {
         None => format!(
-            "{what}: off (density 0 and the ambient range at 0 every update; ambient ones {:.0}-{:.0} m away removed every {} ms, at most {} vehicles and {} people a time)",
+            "{what}：关闭(每次更新密度为 0、环境范围为 0；{:.0}-{:.0} 米内的环境目标每 {} 毫秒移除一次，每次最多 {} 辆车和 {} 个人)",
             KEEP_NEAR_M,
             SWEEP_RADIUS_M,
             SWEEP_EVERY.as_millis(),
@@ -235,10 +235,10 @@ pub fn state_line(traffic: Option<&str>, peds: Option<&str>) -> String {
             MAX_PEDS_PER_SWEEP
         ),
         Some(l) => format!(
-            "{what}: on, level {l} (density held every update unless Medium; nothing removed)"
+            "{what}：开启，档位 {l}(每次更新保持密度，中档除外；不移除任何东西)"
         ),
     };
-    format!("{}; {}", part("traffic", traffic), part("peds", peds))
+    format!("{}；{}", part("交通", traffic), part("行人", peds))
 }
 
 #[cfg(test)]
@@ -363,12 +363,12 @@ mod tests {
     fn the_state_line_names_both_rows() {
         let off = state_line(None, Some("High"));
         assert!(
-            off.contains("traffic: off") && off.contains("peds: on, level High"),
+            off.contains("交通：关闭") && off.contains("行人：开启，档位 High"),
             "{off}"
         );
         let on = state_line(Some("Medium"), None);
         assert!(
-            on.contains("traffic: on, level Medium") && on.contains("peds: off"),
+            on.contains("交通：开启，档位 Medium") && on.contains("行人：关闭"),
             "{on}"
         );
     }

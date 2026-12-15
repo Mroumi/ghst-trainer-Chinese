@@ -211,7 +211,7 @@ pub fn value(row: Row) -> Value {
 }
 
 fn on_off(on: bool) -> &'static str {
-    if on { "on" } else { "off" }
+    if on { "开启" } else { "关闭" }
 }
 
 /// On the menu's thread: what to ask the title for, and the line the footer shows.
@@ -220,48 +220,48 @@ pub fn ask(row: Row, value: Value) -> Result<(Option<K>, String), String> {
         (Row::Bank(amount), _) => {
             if bank::busy() {
                 return Err(
-                    "BuckMe: the last deposit is still being checked; wait a moment.".into(),
+                    "BuckMe：上一笔存款仍在核对中，请稍等。".into(),
                 );
             }
             (
                 Some(K::Bank(amount)),
                 format!(
-                    "BuckMe: {} asked for (bank: lines in ghst-trainer.log).",
+                    "BuckMe：已请求存入 {}(ghst-trainer.log 中的 bank: 行)。",
                     dollars(amount)
                 ),
             )
         }
         (Row::Choice(id), Value::Index(i)) => {
-            let part = rows::part_of_choice(id, i).ok_or("no such part")?;
+            let part = rows::part_of_choice(id, i).ok_or("没有这个部件")?;
             chosen().get_or_insert_with(HashMap::new).insert(id, i);
             (
                 Some(K::Part(part)),
-                format!("Asked the game for part {part:#010x}."),
+                format!("已请求游戏安装部件 {part:#010x}。"),
             )
         }
-        (Row::Choice(_), _) => return Err("pick a part with Left and Right".into()),
+        (Row::Choice(_), _) => return Err("请用左右键选择部件".into()),
         (Row::Rim(part), _) => (
             Some(K::Part(part)),
-            format!("Asked the game for rims {part:#010x}."),
+            format!("已请求游戏安装轮圈 {part:#010x}。"),
         ),
         (Row::MaxAll, _) => (
             Some(K::MaxAll),
-            "Asked for the best engine and transmission parts.".into(),
+            "已请求最好的引擎和变速箱部件。".into(),
         ),
-        (Row::Random, _) => (Some(K::Random), "Asked for a random custom look.".into()),
+        (Row::Random, _) => (Some(K::Random), "已请求随机改装外观。".into()),
         (Row::Stock, _) => (
             Some(K::Stock),
-            "Asked to take off the parts GHST put on this vehicle.".into(),
+            "已请求拆下 GHST 装在这辆车上的部件。".into(),
         ),
         (Row::NeonZone, Value::Bool(on)) => (
             Some(if on { K::NeonZone(true) } else { K::NeonOff }),
-            format!("Neon {}.", if on { "on" } else { "off" }),
+            format!("霓虹已{}。", if on { "开启" } else { "关闭" }),
         ),
-        (Row::NeonZone, _) => return Err("this row takes on or off".into()),
+        (Row::NeonZone, _) => return Err("此行只能开或关".into()),
         (Row::Step(cat), _) => (
             Some(K::Step(cat)),
             format!(
-                "{}: asked for the next part for this vehicle.",
+                "{}：已请求这辆车的下一个部件。",
                 custom::label(cat)
             ),
         ),
@@ -269,7 +269,7 @@ pub fn ask(row: Row, value: Value) -> Result<(Option<K>, String), String> {
             unlocks::want_once();
             (
                 Some(K::Unlock),
-                "Unlocks: looking for what is locked (unlock: lines in the log).".into(),
+                "解锁：正在查找仍锁定的内容(日志中的 unlock: 行)。".into(),
             )
         }
         (Row::UnlockKeep, Value::Bool(on)) => {
@@ -279,53 +279,53 @@ pub fn ask(row: Row, value: Value) -> Result<(Option<K>, String), String> {
             }
             (
                 on.then_some(K::Unlock),
-                format!("Keep them unlocked {}.", on_off(on)),
+                format!("保持解锁：{}。", on_off(on)),
             )
         }
         (Row::GarageList, _) => (
             Some(K::GarageList),
-            "Reading your garage (garage: lines in the log).".into(),
+            "正在读取你的车库(日志中的 garage: 行)。".into(),
         ),
         (Row::GarageSpawn, _) => {
             if garage::busy() {
-                return Err("Your cars are still being brought; wait for it to finish.".into());
+                return Err("你的车仍在送来途中；请等待完成。".into());
             }
             (
                 Some(K::GarageSpawn),
-                "Bringing your cars around you, a few at a time.".into(),
+                "正在把你的车分批带到你周围。".into(),
             )
         }
         (Row::GarageClear, _) => (
             Some(K::GarageClear),
-            "Removing the cars Spawn all my cars made.".into(),
+            "正在移除「在我周围生成我所有的车」生成的车。".into(),
         ),
-        (Row::Refuel, _) => (Some(K::Refuel), "Asked to fill the tank.".into()),
+        (Row::Refuel, _) => (Some(K::Refuel), "已请求加满油箱。".into()),
         (Row::FuelInfinite, Value::Bool(on)) => {
             FUEL_ON.store(on, Ordering::Relaxed);
             FUEL_AT.store(0, Ordering::Relaxed);
             (
                 (!on).then_some(K::FuelOff),
-                format!("Infinite fuel {}.", on_off(on)),
+                format!("无限燃料：{}。", on_off(on)),
             )
         }
         (Row::Regen, Value::Bool(on)) => {
             REGEN_ON.store(on, Ordering::Relaxed);
-            (None, format!("Health regen {}.", on_off(on)))
+            (None, format!("生命恢复：{}。", on_off(on)))
         }
         (Row::Speedo, Value::Bool(on)) => {
             speedo::set_on(on);
-            (None, format!("Speedometer {}.", on_off(on)))
+            (None, format!("速度表：{}。", on_off(on)))
         }
         (Row::Undo, _) => {
             if back().is_none() {
-                return Err("No teleport to undo yet.".into());
+                return Err("暂无可撤销的传送。".into());
             }
             (
                 Some(K::Undo),
-                "Asked to go back to where the last teleport started.".into(),
+                "已请求回到上一次传送的起点。".into(),
             )
         }
-        (_, _) => return Err("this row takes on or off".into()),
+        (_, _) => return Err("此行只能开或关".into()),
     })
 }
 
@@ -411,17 +411,17 @@ impl Game {
                 K::Part(part) => {
                     self.add_parts(&[part])?;
                     Ok(format!(
-                        "part {part:#010x} asked for on your vehicle (the game refuses a part outside the car's kit)"
+                        "已请求为你的载具安装部件 {part:#010x}(游戏会拒绝不属于该车套件的部件)"
                     ))
                 }
                 K::MaxAll => {
                     self.add_parts(&MAX_PERFORMANCE)?;
                     knobs::notify(
-                        "Best engine and transmission asked for: the game keeps the ones made for this car.",
+                        "已请求最好的引擎和变速箱：游戏只会保留为本车制作的部件。",
                         false,
                     );
                     Ok(format!(
-                        "max performance: {} parts asked for",
+                        "性能全满：已请求 {} 个部件",
                         MAX_PERFORMANCE.len()
                     ))
                 }
@@ -434,37 +434,37 @@ impl Game {
                         pick(&RIMS, 5),
                     ];
                     self.add_parts(&parts)?;
-                    Ok(format!("random custom: parts {parts:08x?} asked for"))
+                    Ok(format!("随机改装：已请求部件 {parts:08x?}"))
                 }
                 K::Step(cat) => self.custom_step(cat),
                 K::Stock => self.custom_stock(),
                 K::NeonZone(_) => self.custom_neon(true),
                 K::NeonOff => self.custom_neon(false),
-                K::Unlock => Ok("unlock: asked; it runs over the next updates".into()),
+                K::Unlock => Ok("解锁：已请求；将在接下来的更新中执行".into()),
                 K::GarageList => self.garage_list(),
                 K::GarageSpawn => self.garage_spawn(frame),
                 K::GarageClear => self.garage_clear(),
                 K::Refuel => {
                     let (_, v) = self.need_vehicle()?;
                     self.call(N::SET_PETROL_LEVEL_FRACTION, &[v[0], v[1], f(1.0)])?;
-                    knobs::notify("Tank filled.", false);
-                    Ok("fuel: the tank of your vehicle filled".into())
+                    knobs::notify("油箱已加满。", false);
+                    Ok("燃料：你的载具油箱已加满".into())
                 }
                 K::FuelOff => {
                     let had = FUEL_CAR.lock().unwrap_or_else(|e| e.into_inner()).take();
                     if let Some(v) = had {
                         self.fuel_floor(v, 0.0);
                     }
-                    Ok("fuel: infinite fuel off; the vehicle burns fuel again".into())
+                    Ok("燃料：无限燃料已关闭；载具会重新耗油".into())
                 }
                 K::Undo => {
-                    let to = (*back()).ok_or("no teleport to undo")?;
+                    let to = (*back()).ok_or("没有可撤销的传送")?;
                     let mover = self.mover_h()?;
                     let here = self.coords_of(mover)?;
                     self.put(mover, to)?;
                     *back() = Some(here);
                     Ok(format!(
-                        "undo teleport: back to ({:.1}, {:.1}, {:.1}); pressing it again returns to ({:.1}, {:.1}, {:.1})",
+                        "撤销传送：已回到 ({:.1}, {:.1}, {:.1})；再按一次将回到 ({:.1}, {:.1}, {:.1})",
                         to[0], to[1], to[2], here[0], here[1], here[2]
                     ))
                 }
@@ -642,10 +642,10 @@ impl Game {
             if list.is_empty() && cat == custom::Cat::Siren {
                 list = custom::SIREN_PARTS
                     .iter()
-                    .map(|&p| (p, "Police siren"))
+                    .map(|&p| (p, "警用警笛"))
                     .collect();
                 log(&format!(
-                    "custom: siren: {} has no siren part in its kits; trying Kerosene's four police siren parts",
+                    "custom: 警笛：{} 的套件中没有警笛部件；尝试 Kerosene 的四个警用警笛部件",
                     custom::model_name(key)
                 ));
             }
@@ -657,12 +657,12 @@ impl Game {
             ));
             if list.is_empty() {
                 let why = if cat == custom::Cat::Horn {
-                    "no horn part is listed for this model (the game files name no horn slot)"
+                    "此型号未列出喇叭部件(游戏文件中没有命名喇叭槽位)"
                 } else {
-                    "this model has no parts for this category in its kits"
+                    "此型号的套件中没有此类部件"
                 };
-                knobs::notify(format!("{label}: {why}."), true);
-                return Err(format!("custom: {label}: {why}"));
+                knobs::notify(format!("{label}：{why}。"), true);
+                return Err(format!("{label}：{why}"));
             }
             let (at, previous) = custom::step(v, cat);
             if let Some(prev) = previous {
@@ -688,14 +688,14 @@ impl Game {
             asked?;
             knobs::notify(
                 format!(
-                    "{label}: {} ({}/{}); untested, may not work.",
+                    "{label}：{} ({}/{})；未经测试，可能无效。",
                     custom::part_name(part),
                     at % list.len() + 1,
                     list.len()
                 ),
                 false,
             );
-            Ok(format!("custom: {label}: part {part:#010x} asked for"))
+            Ok(format!("{label}：已请求部件 {part:#010x}"))
         }
     }
 
@@ -710,10 +710,10 @@ impl Game {
             let parts = custom::take_added(v);
             if parts.is_empty() {
                 knobs::notify(
-                    "Stock: GHST hasn't changed this vehicle, so there's nothing to take off.",
+                    "原厂：GHST 没有改动过这辆车，无需拆下任何部件。",
                     false,
                 );
-                return Ok("custom: stock: nothing GHST added to this vehicle".into());
+                return Ok("原厂：GHST 没有给这辆车添加过部件".into());
             }
             let mut sent = 0;
             for &part in &parts {
@@ -732,12 +732,12 @@ impl Game {
             }
             knobs::notify(
                 format!(
-                    "Stock: asked to take off {sent} part(s) GHST added. Parts the game won't remove stay; untested."
+                    "原厂：已请求拆下 GHST 添加的 {sent} 个部件。游戏不支持的部件会保留；未经测试。"
                 ),
                 false,
             );
             Ok(format!(
-                "custom: stock: {} parts, {sent} removals sent",
+                "原厂：共 {} 个部件，已发送 {sent} 个移除请求",
                 parts.len()
             ))
         }
@@ -764,17 +764,17 @@ impl Game {
             ));
             if on {
                 knobs::notify(
-                    "Neon on (all zones together; untested, may not work).",
+                    "霓虹已开启(所有区域一起；未经测试，可能无效)。",
                     false,
                 );
             } else {
-                r.map_err(|e| format!("neon off failed: {e}"))?;
+                r.map_err(|e| format!("关闭霓虹失败：{e}"))?;
                 knobs::notify(
-                    "Neon off asked for (all zones together; untested, may not work).",
+                    "已请求关闭霓虹(所有区域一起；未经测试，可能无效)。",
                     false,
                 );
             }
-            Ok(format!("custom: neon {}", if on { "on" } else { "off" }))
+            Ok(format!("霓虹：{}", if on { "开" } else { "关" }))
         }
     }
 }
@@ -840,7 +840,7 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert_eq!(part, TINTS[1].1);
-        assert!(line.contains("part"));
+        assert!(line.contains("部件"));
         assert_eq!(value(Row::Choice("custom.tint")), Value::Index(1));
     }
 }

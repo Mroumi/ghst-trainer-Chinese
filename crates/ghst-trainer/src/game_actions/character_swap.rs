@@ -763,7 +763,7 @@ impl Game {
         };
         let loaded = match requested {
             Ok(r) => r[0] & 0xFF != 0,
-            Err(why) => return fail(format!("Not switched: {why}.")),
+            Err(why) => return fail(format!("未切换：{why}。")),
         };
         if !loaded {
             if frame.saturating_sub(since) >= MODEL_WAIT {
@@ -792,7 +792,7 @@ impl Game {
         let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[hash]) };
         let p = match made {
             Ok(p) => p,
-            Err(why) => return fail(format!("Not switched: {why}.")),
+            Err(why) => return fail(format!("未切换：{why}。")),
         };
         // SAFETY: forwarded; SET_ENTITY_AS_MISSION_ENTITY (entity, true, true): keep the ped from being cleaned up.
         let _ = unsafe { self.native(SET_ENTITY_AS_MISSION_ENTITY, &[p[0], p[1], 1, 1]) };

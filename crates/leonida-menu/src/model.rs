@@ -174,11 +174,11 @@ pub trait Backend {
 }
 
 /// The start of the note on a row that may not work in this run.
-pub const MAY_NOT_WORK: &str = "May not work here: ";
+pub const MAY_NOT_WORK: &str = "此处可能无效：";
 
 /// Whether a reason is the game still loading (the menu opened before the game's code was set up): no star then.
 fn still_loading(why: &str) -> bool {
-    why.starts_with("Not yet") || why.starts_with("Not available")
+    why.starts_with("Not yet") || why.starts_with("Not available") || why.starts_with("尚未") || why.starts_with("不可用")
 }
 
 /// v0.5.8, the owner's rule: no row is greyed out. A row that cannot work in this run (why is Some) gets an orange
@@ -361,8 +361,16 @@ impl PreviewView {
         use crate::picture::{Kind, slug};
         let (kind, key) = if let Some(model) = item.id.strip_prefix(crate::tree::MODEL_PREFIX) {
             (Kind::Vehicle, model.to_ascii_lowercase())
-        } else if item.id.starts_with(crate::tree::WEAPON_PREFIX) {
-            (Kind::Weapon, slug(item.label))
+        } else if let Some(hash) = item
+            .id
+            .strip_prefix(crate::tree::WEAPON_PREFIX)
+            .and_then(|h| u32::from_str_radix(h, 16).ok())
+        {
+            let name = crate::catalog::WEAPONS
+                .iter()
+                .find(|w| w.hash == hash)
+                .map_or("", |w| w.name);
+            (Kind::Weapon, slug(name))
         } else {
             return None;
         };
@@ -1450,7 +1458,7 @@ mod tests {
         assert!(v.rows[v.highlight].badge.has(Badge::TEST));
         assert_eq!(
             (v.footer.as_str(), v.footer_warns),
-            ("May not work here: not yet", true)
+            ("此处可能无效：not yet", true)
         );
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done.len(), 1, "an unavailable item is not run");
