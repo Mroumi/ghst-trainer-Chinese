@@ -28,18 +28,19 @@ jobs:
         shell: bash
         run: cargo test --workspace --locked 2>&1 | tee test-output.txt; exit ${PIPESTATUS[0]}
 
-      # 测试失败时把输出发到 issue，方便在线查看（不影响正常构建）
-      - name: Report test failure
+      - name: Clippy
+        shell: bash
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee clippy-output.txt; exit ${PIPESTATUS[0]}
+
+      # 测试或 clippy 失败时把输出发到 issue，方便在线查看（不影响正常构建）
+      - name: Report failure
         if: failure()
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tail -c 60000 test-output.txt > body.txt
+          { tail -c 30000 test-output.txt 2>/dev/null; echo; echo "=== clippy ==="; tail -c 30000 clippy-output.txt 2>/dev/null; } > body.txt
           gh issue create --title "CI 失败 ${{ github.sha }}" --body-file body.txt || true
-
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # 编译汉化版 DLL
       - name: Build the DLL (简体中文)
