@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   windows-zh:
@@ -24,7 +25,18 @@ jobs:
 
       # 验证汉化后源码仍可通过全部单元测试（界面文案断言已同步更新）
       - name: Test
-        run: cargo test --workspace --locked
+        shell: bash
+        run: cargo test --workspace --locked 2>&1 | tee test-output.txt; exit ${PIPESTATUS[0]}
+
+      # 测试失败时把输出发到 issue，方便在线查看（不影响正常构建）
+      - name: Report test failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 60000 test-output.txt > body.txt
+          gh issue create --title "CI 失败 ${{ github.sha }}" --body-file body.txt || true
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
