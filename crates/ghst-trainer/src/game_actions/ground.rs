@@ -317,7 +317,7 @@ impl Game {
     pub(super) unsafe fn set_position(&self, ent: usize, at: [f32; 3], warp: bool) -> Result<(), String> {
         let slot = mem::read_u64(ent)
             .and_then(|vt| mem::read_u64(vt as usize + eng::VT_SET_POSITION))
-            .ok_or("its position setter does not read")? as usize;
+            .ok_or("其位置设置器读取失败")? as usize;
         let known =
             [Engine::EntitySetPosition, Engine::VehicleSetPosition].map(|e| self.eng(e).ok());
         if !known.contains(&Some(slot)) {
@@ -616,7 +616,7 @@ impl Game {
     pub(super) fn vehicles_of(&self, key: u64) -> Result<Vec<(usize, [f32; 3], bool)>, String> {
         let pool = mem::read_u64(self.eng(Engine::VehiclePool)?).unwrap_or(0) as usize;
         if !plausible(pool) {
-            return Err("the vehicle pool is not there".into());
+            return Err("载具池不存在".into());
         }
         let storage = mem::read_u64(pool + eng::pool::STORAGE).unwrap_or(0) as usize;
         let stride = read_u32(pool + eng::pool::STRIDE).unwrap_or(0) as usize;
@@ -624,9 +624,9 @@ impl Game {
         let flags = mem::read_u64(pool + eng::pool::FLAGS).unwrap_or(0) as usize;
         let mask = read_u32(pool + eng::pool::LIVE_MASK).unwrap_or(0);
         if !plausible(storage) || stride == 0 || !plausible(flags) {
-            return Err("the vehicle pool does not read".into());
+            return Err("载具池读取失败".into());
         }
-        let flags = mem::read_vec(flags, 4 * cap).ok_or("the vehicle pool's slots do not read")?;
+        let flags = mem::read_vec(flags, 4 * cap).ok_or("载具池槽位读取失败")?;
         Ok(flags
             .as_chunks::<4>()
             .0

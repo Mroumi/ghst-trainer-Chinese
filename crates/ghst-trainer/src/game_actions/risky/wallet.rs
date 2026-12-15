@@ -169,7 +169,7 @@ pub fn check(base: usize, build_ok: bool) {
         }
         verdict
     } else {
-        Err("the Money gate did not pass (see the money gate: lines)".to_owned())
+        Err("金钱门未通过(见 money gate: 日志行)".to_owned())
     };
     log(&format!(
         "set cash gate: {}",
@@ -186,8 +186,8 @@ pub fn missing_here(game: &Game) -> Result<(), String> {
     missing(game)?;
     match GATE.get() {
         Some(Ok(())) => Ok(()),
-        Some(Err(why)) => Err(format!("Not in this executable: {why}.")),
-        None => Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => Err(format!("此可执行文件不支持：{why}。")),
+        None => Err("尚未：可执行文件还未校验。".into()),
     }
 }
 
@@ -361,16 +361,16 @@ impl Game {
         // SAFETY: forwarded; the gates passed.
         let owner = unsafe { self.inventory() };
         if owner < 0x10000 {
-            return Err("No wallet limit: the player's inventory was not given.".into());
+            return Err("钱包上限：未获取玩家物品栏。".into());
         }
         // SAFETY: as above.
         let items =
-            unsafe { self.cash_items(owner) }.map_err(|w| format!("No wallet limit: {w}."))?;
+            unsafe { self.cash_items(owner) }.map_err(|w| format!("钱包上限：{w}。"))?;
         let mut seen = Vec::new();
         for item in items {
             let (at, current) = self
                 .wallet_limit_entry(item)
-                .map_err(|w| format!("No wallet limit: {w}."))?;
+                .map_err(|w| format!("钱包上限：{w}。"))?;
             if seen.iter().any(|&(a, _)| a == at) {
                 continue;
             }
@@ -378,20 +378,20 @@ impl Game {
         }
         let [(at, current)] = seen[..] else {
             return Err(format!(
-                "No wallet limit: {} different wallet limit entries were found, not one; nothing written.",
+                "钱包上限：找到 {} 个不同的钱包上限条目(而非一个)；未写入任何内容。",
                 seen.len()
             ));
         };
-        let change = limit_change(current, on).map_err(|w| format!("No wallet limit: {w}."))?;
+        let change = limit_change(current, on).map_err(|w| format!("钱包上限：{w}。"))?;
         let Some(to) = change else {
             NO_LIMIT.store(on, Ordering::Relaxed);
             return Ok(format!(
-                "No wallet limit is already {}: the wallet limit entry holds {current}.",
-                if on { "on" } else { "off" }
+                "钱包上限已经{}：钱包上限条目当前为 {current}。",
+                if on { "开" } else { "关" }
             ));
         };
         if !mem::write(at, &to.to_le_bytes()) {
-            return Err("No wallet limit: the wallet limit entry could not be written.".into());
+            return Err("钱包上限：钱包上限条目写入失败。".into());
         }
         let back = mem::read_u64(at).map(|v| v as i64);
         log(&format!(
@@ -400,14 +400,14 @@ impl Game {
         ));
         if back != Some(to) {
             return Err(
-                "No wallet limit: the wallet limit entry did not keep the new value.".into(),
+                "钱包上限：钱包上限条目未保持新数值。".into(),
             );
         }
         NO_LIMIT.store(on, Ordering::Relaxed);
         Ok(if on {
-            "No wallet limit on: the wallet limit went from $20,000 to $2,147,483,647. Add money now goes past $20,000. Turn it off to put $20,000 back.".to_owned()
+            "钱包上限已开启：上限从 $20,000 提升至 $2,147,483,647。现在加钱可超过 $20,000。关闭即可恢复 $20,000。".to_owned()
         } else {
-            "No wallet limit off: the wallet limit is $20,000 again.".to_owned()
+            "钱包上限已关闭：上限恢复为 $20,000。".to_owned()
         })
     }
 }
@@ -510,8 +510,8 @@ impl Game {
     pub(in super::super) unsafe fn money_status(&self) -> Result<String, String> {
         match GATE.get() {
             Some(Ok(())) => {}
-            Some(Err(why)) => return Err(format!("Wallet & bank status: not in this executable: {why}.")),
-            None => return Err("Wallet & bank status: not yet, the executable has not been checked.".into()),
+            Some(Err(why)) => return Err(format!("钱包与银行状态：此可执行文件不支持：{why}。")),
+            None => return Err("钱包与银行状态：尚未，可执行文件还未校验。".into()),
         }
         let (cash, stash, bank, total) = (
             self.getter(LOCAL_CASH),

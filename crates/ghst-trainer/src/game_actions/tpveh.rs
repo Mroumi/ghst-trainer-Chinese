@@ -33,15 +33,15 @@ struct ScriptVec {
 /// Why the vehicle can't be teleported, from what kind of vehicle it is and whether the player drives it.
 pub fn refusal(class: Option<Class>, train: bool, driving: bool) -> Option<&'static str> {
     if !driving {
-        return Some("you are not driving a vehicle (get in the driver's seat of a car, bike or truck)");
+        return Some("你未驾驶载具(请坐进汽车、摩托车或卡车的驾驶座)");
     }
     if train {
-        return Some("you are in a train, and trains stay on their tracks");
+        return Some("你在火车上，火车只能沿轨道行驶");
     }
     match class {
-        Some(Class::Boat) => Some("you are in a boat; only land vehicles (cars, bikes, trucks) are teleported"),
+        Some(Class::Boat) => Some("你在船上；只能传送陆地载具(汽车、摩托车、卡车)"),
         Some(Class::Aircraft { .. }) => {
-            Some("you are in an aircraft; only land vehicles (cars, bikes, trucks) are teleported")
+            Some("你在飞行器上；只能传送陆地载具(汽车、摩托车、卡车)")
         }
         _ => None,
     }
@@ -169,14 +169,14 @@ mod tests {
     #[test]
     fn only_a_driven_land_vehicle_is_teleported() {
         assert_eq!(refusal(Some(Class::Land), false, true), None);
-        assert!(refusal(Some(Class::Land), false, false).unwrap().contains("not driving"));
-        assert!(refusal(Some(Class::Boat), false, true).unwrap().contains("boat"));
+        assert!(refusal(Some(Class::Land), false, false).unwrap().contains("未驾驶"));
+        assert!(refusal(Some(Class::Boat), false, true).unwrap().contains("船上"));
         assert!(
             refusal(Some(Class::Aircraft { floats: true }), false, true)
                 .unwrap()
-                .contains("aircraft")
+                .contains("飞行器")
         );
-        assert!(refusal(Some(Class::Land), true, true).unwrap().contains("train"));
+        assert!(refusal(Some(Class::Land), true, true).unwrap().contains("火车"));
     }
 
     #[test]

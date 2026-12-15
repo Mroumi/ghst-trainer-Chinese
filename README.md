@@ -1,4 +1,17 @@
-# GHST Trainer
+# GHST Trainer（简体中文汉化修改版）
+
+> **GPL-3.0-or-later 修改版声明**
+>
+> 本仓库是 GHST Trainer 的**修改版（fork）**，不是上游原版。
+>
+> - 上游原项目：[yrndeen/ghst-trainer](https://github.com/yrndeen/ghst-trainer)（原作者及贡献者，版权归其所有）
+> - 本修改版仓库：[Mroumi/ghst-trainer-Chinese](https://github.com/Mroumi/ghst-trainer-Chinese)
+> - 修改内容与日期：自 2026-12-14 起，对菜单界面、提示/错误信息及载具/武器/角色等游戏内容显示名进行简体中文本地化，并增加 CJK 字形渲染支持；原功能逻辑与菜单 id 未改动
+> - 许可证：GNU General Public License 第 3 版或更高版本（GPL-3.0-or-later），全文见 [LICENSE](LICENSE)
+> - 本修改版同样以 GPL-3.0-or-later 发布，**不提供任何担保**；本仓库与上游作者无隶属或背书关系
+> - 完整对应源码即本仓库；对应二进制由本仓库的 GitHub Actions 工作流 `build (简体中文汉化版)` 构建，产物见 [Actions](https://github.com/Mroumi/ghst-trainer-Chinese/actions)（Artifact 名 `ghst-trainer-zh-<commit sha>`）
+>
+> 原项目的版权声明、许可证文本与第三方致谢完整保留在 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md) 和 [THIRD_PARTY.md](THIRD_PARTY.md) 中。任何再分发本修改版或其二进制的人，都必须保留这些文件与许可证声明，并按 GPL-3.0 的要求提供对应源码。
 
 A trainer menu as a drop-in mod DLL for [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA),
 on an F4 menu with Pixel's Afterimage look (an ink-glass panel, ecto and sodium accents, no purple). You don't patch
@@ -6,12 +19,15 @@ VIctory: VIctory loads every DLL in its mods folder before the game starts.
 
 Single player only. It doesn't contain or download any game files, and it doesn't go online.
 
-Repository: <https://github.com/yrndeen/ghst-trainer> (formerly `yrndeen/leonida-trainer`; the old URL redirects).
+Repository (this fork): <https://github.com/Mroumi/ghst-trainer-Chinese>.
+Upstream: <https://github.com/yrndeen/ghst-trainer> (formerly `yrndeen/leonida-trainer`; the old URL redirects).
 
 ## Install
 
-1. Get `ghst-trainer.dll` from the latest [release](https://github.com/yrndeen/ghst-trainer/releases/latest) (or the
-   `ghst-trainer` artifact of the latest [build](https://github.com/yrndeen/ghst-trainer/actions/workflows/build.yml)).
+1. Get `ghst-trainer.dll` from this fork's [Actions](https://github.com/Mroumi/ghst-trainer-Chinese/actions) run of
+   **build (简体中文汉化版)** (artifact `ghst-trainer-zh-<commit sha>`), or build it from source (see
+   [Building](#building)). Upstream English builds are at
+   <https://github.com/yrndeen/ghst-trainer/releases/latest>.
 2. Copy it to `%LOCALAPPDATA%\victory\mods` (paste that into Explorer's address bar; create the `mods` folder if
    it isn't there). If you set `VICTORY_HOME`, use `%VICTORY_HOME%\mods` instead.
    **If you had `leonida-trainer.dll` there, delete it**: two trainers would both hook the game.
@@ -479,5 +495,25 @@ The DLL is `target/x86_64-pc-windows-msvc/release/ghst_trainer.dll`. Rename it t
 ## License
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). See [NOTICE.md](NOTICE.md) and [THIRD_PARTY.md](THIRD_PARTY.md) for credits and what was copied from where.
+
+This repository is a **modified version** of GHST Trainer (upstream: <https://github.com/yrndeen/ghst-trainer>).
+The modifications — Simplified Chinese localization of the menu, messages and game content display names, plus CJK
+glyph rendering support — were made from 2026-12-14 onward and are licensed under the same terms,
+**GPL-3.0-or-later**. The original copyright and license notices are kept unchanged in [LICENSE](LICENSE),
+[NOTICE.md](NOTICE.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Under GPL-3.0:
+
+- **Corresponding source.** The complete corresponding source for this modified version is this repository (the
+  exact commit an artifact was built from is recorded in its `README-汉化说明.txt`), and the build recipe is
+  `.github/workflows/build-zh.yml`.
+- **No warranty.** This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+  Public License for more details.
+- **No endorsement.** This fork is maintained independently and is not affiliated with or endorsed by the upstream
+  authors.
+- **Redistribution.** Anyone redistributing this modified version or a binary built from it must keep this license
+  and the copyright/notice files, mark the work as modified, and provide the corresponding source code as required
+  by GPL-3.0.
 
 Credit: **worldsmith by worldsmithh** (<https://github.com/worldsmithh/WorldSmithTrainerVI>, GPL-3.0-or-later), for the No wallet limit method (v0.4.9). No worldsmith code is copied.

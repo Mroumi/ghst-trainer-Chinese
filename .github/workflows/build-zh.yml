@@ -1,0 +1,50 @@
+name: build (简体中文汉化版)
+
+# 云端编译 GHST Trainer 简体中文汉化版 DLL。
+# 触发方式：在 Actions 页手动运行 (workflow_dispatch)，或推送 main 分支。
+# 产物：Actions 运行页的 Artifacts 中下载 ghst-trainer-zh-<short sha>。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-zh:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 按 rust-toolchain.toml 安装 Rust 1.98.1 + x86_64-pc-windows-msvc 目标
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      # 验证汉化后源码仍可通过全部单元测试（界面文案断言已同步更新）
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      # 编译汉化版 DLL
+      - name: Build the DLL (简体中文)
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc -p ghst-trainer
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/ghst_trainer.dll package/ghst-trainer.dll
+          Copy-Item README.md, LICENSE, NOTICE.md, ghst-trainer.example.ini, ghst-trainer-vehicles.example.txt package/
+          "GHST Trainer 简体中文汉化版`nCommit: ${{ github.sha }}" | Set-Content package/README-汉化说明.txt
+          Get-FileHash package/ghst-trainer.dll -Algorithm SHA256 | Format-List
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghst-trainer-zh-${{ github.sha }}
+          path: package/
+          if-no-files-found: error
