@@ -385,16 +385,16 @@ pub fn preset(id: &str) -> Option<u32> {
 
 pub fn missing(game: &Game) -> Result<(), String> {
     if !super::viper::config().money {
-        return Err("ONLINE/RISKY, off: money = no is set under [risky] in ghst-trainer.ini; remove it or set money = yes to allow it (story mode only; it changes your save).".into());
+        return Err("ONLINE/RISKY，已关闭：ghst-trainer.ini 的 [risky] 下设置了 money = no；删除它或设为 money = yes 即可启用(仅限剧情模式；会改动你的存档)。".into());
     }
     match GATE.get() {
         Some(Ok(())) => {}
-        Some(Err(why)) => return Err(format!("Not in this executable: {why}.")),
-        None => return Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => return Err(format!("此可执行文件不支持：{why}。")),
+        None => return Err("尚未：可执行文件还未校验。".into()),
     }
     if game.natives.find(N::GET_PLAYER_PED.hash).is_none() {
         return Err(
-            "Not in this executable: the game's native GET_PLAYER_PED was not found.".into(),
+            "此可执行文件不支持：未找到游戏的 GET_PLAYER_PED native。".into(),
         );
     }
     Ok(())
@@ -413,7 +413,7 @@ pub enum Ask {
 pub fn apply(id: &str, _value: Value) -> Result<Option<Ask>, String> {
     if let Some(amount) = preset(id) {
         if BUSY.load(Ordering::Relaxed) {
-            return Err("Money is still being added; wait for it to finish.".into());
+            return Err("金钱仍在添加中；请等待其完成。".into());
         }
         return Ok(Some(Ask::Grant(amount)));
     }
@@ -587,7 +587,7 @@ impl Game {
             Ok(total) => Ok(format!("money: adding ${total}")),
             Err(why) => {
                 BUSY.store(false, Ordering::Relaxed);
-                Err(format!("Money not added: {why}."))
+                Err(format!("金钱未添加：{why}。"))
             }
         }
     }
@@ -604,7 +604,7 @@ impl Game {
         };
         let end = |line: String, warn: bool| {
             log(&format!("update {frame}: money: {line}"));
-            knobs::notify(format!("Money: {line}"), warn);
+            knobs::notify(format!("金钱：{line}"), warn);
             BUSY.store(false, Ordering::Relaxed);
         };
         // SAFETY: forwarded; the gate passed when it started.

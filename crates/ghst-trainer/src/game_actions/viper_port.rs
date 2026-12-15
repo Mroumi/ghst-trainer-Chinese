@@ -165,7 +165,7 @@ pub fn configure(config: &Config) {
 }
 
 /// What [`Game::patch_skip_checkpoint`] says when no mission's scripts are loaded.
-const NOT_IN_MISSION: &str = "not loaded (not in a mission)";
+const NOT_IN_MISSION: &str = "未加载(不在任务中)";
 /// Whether "waiting" was said (so it is logged once per mission).
 static CP_SAID: AtomicBool = AtomicBool::new(false);
 
@@ -208,8 +208,7 @@ fn missing_sites(game: &Game, sites: &[Engine]) -> Option<String> {
 }
 
 fn patches_off() -> String {
-    "Turn on Allow mission script patches in Settings first (off by default so this cannot clash with other mods)."
-        .into()
+    "请先在设置中开启「允许任务脚本补丁」(默认关闭，以免与其他 mod 冲突)。".into()
 }
 
 /// Why this row cannot work in this run, if so.
@@ -471,7 +470,7 @@ impl Game {
                     log(&format!(
                         "update {frame}: skip checkpoint: a mission loaded; its scripts patched"
                     ));
-                    knobs::notify("Skip checkpoint on fail: applied to this mission.", false);
+                    knobs::notify("失败时跳过检查点：已应用到本任务。", false);
                 }
                 Ok(NOT_IN_MISSION) if !CP_SAID.swap(true, Ordering::Relaxed) => {
                     log(&format!(
@@ -494,11 +493,11 @@ impl Game {
         };
         if i == 0 {
             REL_PIN.store(0, Ordering::Relaxed);
-            return Ok("relationship: following the story again".into());
+            return Ok("恋爱关系：再次跟随剧情".into());
         }
         self.apply_relationship(i as i32)?;
         REL_PIN.store(i as i32, Ordering::Relaxed);
-        Ok(format!("relationship: pinned at {i}/4"))
+        Ok(format!("恋爱关系：锁定为 {i}/4"))
     }
 
     fn apply_relationship(&self, level: i32) -> Result<(), String> {
@@ -510,7 +509,7 @@ impl Game {
             let locked = unsafe { self.native(IS_RELATIONSHIP_LOCKED, &[]) }?[0] & 0xFF != 0;
             let broken = unsafe { self.native(IS_RELATIONSHIP_BROKEN, &[]) }?[0] & 0xFF != 0;
             if locked || broken {
-                return Err("relationship is locked by the story".into());
+                return Err("恋爱关系被剧情锁定".into());
             }
         }
         Ok(())
@@ -524,11 +523,11 @@ impl Game {
         };
         if i == 0 {
             CRIM_PIN.store(0, Ordering::Relaxed);
-            return Ok("criminal status: following the story again".into());
+            return Ok("犯罪档案：再次跟随剧情".into());
         }
         self.apply_criminal(i as i32)?;
         CRIM_PIN.store(i as i32, Ordering::Relaxed);
-        Ok(format!("criminal status: pinned at {i}/4"))
+        Ok(format!("犯罪档案：锁定为 {i}/4"))
     }
 
     fn apply_criminal(&self, level: i32) -> Result<(), String> {
@@ -537,7 +536,7 @@ impl Game {
             2 => Criminal::Violent,
             3 => Criminal::Hardened,
             4 => Criminal::Professional,
-            _ => return Err("criminal status is 1-4".into()),
+            _ => return Err("犯罪档案为 1-4".into()),
         };
         let mut updated = 0usize;
         for candidates in PROTAGONIST_CANDIDATES {
@@ -549,7 +548,7 @@ impl Game {
             }
         }
         if updated == 0 {
-            return Err("criminal status: no protagonist temperament was found".into());
+            return Err("犯罪档案：未找到主角性情".into());
         }
         Ok(())
     }
@@ -742,7 +741,7 @@ impl Game {
             }
         }
         let line = format!(
-            "clear area: removed {vehicles} vehicles and {peds} people (ambient only, within {CLEAR_RADIUS:.0} m)"
+            "清空区域：移除了 {vehicles} 辆车和 {peds} 个人(仅环境对象，{CLEAR_RADIUS:.0} 米内)"
         );
         knobs::notify(&line, false);
         log(&line);
@@ -776,12 +775,12 @@ impl Game {
     unsafe fn look(&self) -> Result<String, String> {
         let me = unsafe { self.native(PLAYER_PED_ID, &[]) }?;
         if me[0] == 0 && me[1] == 0 {
-            return Err("there is no player".into());
+            return Err("没有玩家".into());
         }
         let ped = self.local_ped()?;
         let eye = add(
             self.position_of(ped)
-                .ok_or("the player's position did not read")?,
+                .ok_or("玩家位置读取失败")?,
             [0.0, 0.0, 0.6],
         );
         let ahead = add(self.ahead_of(ped, LOOK_DISTANCE_M)?, [0.0, 0.0, 0.6]);
@@ -793,7 +792,7 @@ impl Game {
         args.push(0);
         let test = unsafe { self.native(START_SHAPE_TEST_LOS_PROBE_SYNC, &args) }?[0] as i32;
         if test == 0 {
-            return Err("the game has no free shape test".into());
+            return Err("游戏没有空闲的射线检测".into());
         }
         #[repr(C, align(16))]
         struct V4([f32; 4]);
@@ -810,25 +809,25 @@ impl Game {
         ];
         let status = unsafe { self.native(GET_SHAPE_TEST_RESULT, &r) }?[0] as i32;
         let text = if status != 2 || hit == 0 {
-            "Nothing ahead".into()
+            "前方没有东西".into()
         } else {
             let pos = [end.0[0], end.0[1], end.0[2]];
             let d = dist(pos, eye);
             if ent[0] == 0 && ent[1] == 0 {
-                format!("The world (ground or a building) at {d:.1} m")
+                format!("世界(地面或建筑)距离 {d:.1} 米")
             } else {
                 let model = unsafe { self.native(GET_ENTITY_MODEL, &ent) }
                     .ok()
                     .map(|r| r[0])
                     .unwrap_or(0);
                 if model != 0 {
-                    format!("Entity {model:#x} at {d:.1} m")
+                    format!("实体 {model:#x} 距离 {d:.1} 米")
                 } else {
-                    format!("An entity at {d:.1} m")
+                    format!("一个实体 距离 {d:.1} 米")
                 }
             }
         };
-        let line = format!("look: {text}");
+        let line = format!("查看：{text}");
         knobs::notify(&text, false);
         log(&line);
         Ok(line)
@@ -841,7 +840,7 @@ impl Game {
         let hash = match kind {
             Extra::Companion => self.companion_model(ped)?,
             Extra::Prop => return unsafe { self.spawn_prop() },
-            _ => return Err("not a spawn".into()),
+            _ => return Err("不是生成操作".into()),
         };
         *pending() = Some(PendingSpawn {
             kind,
@@ -852,10 +851,10 @@ impl Game {
         unsafe { self.keep_companion(frame) }?;
         if pending().is_some() {
             Ok(format!(
-                "companion: requesting model {hash:#x} (waiting for it to load)"
+                "同伴：正在请求模型 {hash:#x}(等待其加载)"
             ))
         } else {
-            Ok("companion: spawned".into())
+            Ok("同伴：已生成".into())
         }
     }
 
@@ -911,7 +910,7 @@ impl Game {
                 refresh_busy();
                 let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[p.1]) };
                 let why = format!(
-                    "Companion not spawned: model {:#x} did not load in {MODEL_WAIT} updates (about 5 s).",
+                    "同伴未生成：模型 {:#x} 在 {MODEL_WAIT} 次更新内未加载(约 5 秒)。",
                     p.1
                 );
                 knobs::notify(&why, true);
@@ -925,7 +924,7 @@ impl Game {
         let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[p.1]) };
         match result {
             Ok(line) => {
-                knobs::notify("Companion spawned", false);
+                knobs::notify("同伴已生成", false);
                 log(&line);
                 Ok(())
             }
@@ -939,16 +938,16 @@ impl Game {
     unsafe fn finish_companion(&self, hash: u64) -> Result<String, String> {
         let (id, kind) = self.lookup_model(hash)?;
         if kind != archetype::TYPE_PED {
-            return Err("companion: that model is not a ped".into());
+            return Err("同伴：该模型不是行人".into());
         }
         if !self.model_id_loaded(id)? {
-            return Err("companion: the model is not in memory".into());
+            return Err("同伴：该模型不在内存中".into());
         }
         let me = self.local_ped()?;
         let at = self.ahead_of(me, COMPANION_DISTANCE_M)?;
         let heading = self
             .heading_of(me)
-            .ok_or("the player's heading did not read")?
+            .ok_or("玩家朝向读取失败")?
             + std::f32::consts::PI;
         let ptr = unsafe { self.create_ped(id, at, heading)? };
         Ok(format!(
@@ -964,22 +963,22 @@ impl Game {
             h
         } else {
             let near = self.nearest_prop(at, COPY_RADIUS_M).ok_or(
-                "no prop nearby to copy (set prop in ghst-trainer.ini, or stand near a prop)",
+                "附近没有可复制的道具(在 ghst-trainer.ini 中设置 prop，或站在道具旁)",
             )?;
             let h = self.model_of(near);
             if h == 0 {
-                return Err("the nearby prop's model did not read".into());
+                return Err("附近道具的模型读取失败".into());
             }
             h
         };
         if let Ok((_, kind)) = self.lookup_model(hash)
             && (kind == archetype::TYPE_PED || kind == archetype::TYPE_VEHICLE)
         {
-            return Err("prop: that model is a ped or a vehicle".into());
+            return Err("道具：该模型是行人或载具".into());
         }
         let heading = self
             .heading_of(me)
-            .ok_or("the player's heading did not read")?;
+            .ok_or("玩家朝向读取失败")?;
         let z = unsafe { self.ground_z([at[0], at[1], at[2] + 2.0]) }
             .or_else(|| unsafe { self.terrain(at[0], at[1]) })
             .unwrap_or(at[2]);
@@ -989,7 +988,7 @@ impl Game {
             "spawned object {hash:#x} at ({:.1}, {:.1}, {:.1}) ptr {ptr:#x}",
             at[0], at[1], at[2]
         );
-        knobs::notify("Prop placed", false);
+        knobs::notify("道具已放置", false);
         log(&line);
         Ok(line)
     }
@@ -1192,12 +1191,12 @@ impl Game {
         CP_SAID.store(status == NOT_IN_MISSION, Ordering::Relaxed);
         let line = match (on, status) {
             (true, NOT_IN_MISSION) => {
-                "skip checkpoint on fail: on, waiting: no mission is loaded; patched when one loads"
+                "失败时跳过检查点：已开启，等待中：尚未加载任务；任务加载时再打补丁"
                     .to_owned()
             }
             _ => format!(
-                "skip checkpoint on fail: {}: {status}",
-                if on { "on" } else { "off" }
+                "失败时跳过检查点：{}：{status}",
+                if on { "开" } else { "关" }
             ),
         };
         knobs::notify(&line, false);
@@ -1211,21 +1210,21 @@ impl Game {
                 return Ok(NOT_IN_MISSION);
             };
             if p.off + p.new.len() > len {
-                return Err("skip-checkpoint script bytes did not match this build".into());
+                return Err("跳过检查点的脚本字节与本版本不匹配".into());
             }
             let start = p
                 .off
                 .checked_sub(p.at)
-                .ok_or("skip-checkpoint script bytes did not match this build")?;
+                .ok_or("跳过检查点的脚本字节与本版本不匹配")?;
             let buf = mem::read_vec(code + start, p.ctx.len())
-                .ok_or("skip-checkpoint script bytes could not be read")?;
+                .ok_or("跳过检查点的脚本字节无法读取")?;
             match check_patch(&buf, p) {
-                None => return Err("skip-checkpoint script bytes did not match this build".into()),
+                None => return Err("跳过检查点的脚本字节与本版本不匹配".into()),
                 Some(is_patched) => plan.push((code, p, is_patched)),
             }
         }
         if plan.iter().all(|&(_, _, is_patched)| is_patched == on) {
-            return Ok("already set");
+            return Ok("已设置");
         }
         for (code, p, is_patched) in plan {
             if is_patched == on {
@@ -1237,10 +1236,10 @@ impl Game {
                 &p.ctx[p.at..p.at + p.new.len()]
             };
             if !write_bytes(code + p.off, bytes) {
-                return Err("skip-checkpoint could not write script bytes".into());
+                return Err("跳过检查点无法写入脚本字节".into());
             }
         }
-        Ok("applied")
+        Ok("已应用")
     }
 
     unsafe fn skip_mission(&self) -> Result<String, String> {
@@ -1248,32 +1247,32 @@ impl Game {
             return Err(patches_off());
         }
         let Some((code, len)) = self.module_code(MOD_CONTROLLER) else {
-            knobs::notify("No mission is active.", true);
-            return Ok("skip mission: no mission is active".into());
+            knobs::notify("没有进行中的任务。", true);
+            return Ok("跳过任务：没有进行中的任务".into());
         };
         if len < SKIP_MISSION_JCC_OFF + SKIP_MISSION_ORIG_25.len() {
-            return Err("skip-mission script bytes did not match this build".into());
+            return Err("跳过任务的脚本字节与本版本不匹配".into());
         }
         let buf = mem::read_vec(code + SKIP_MISSION_JCC_OFF, SKIP_MISSION_ORIG_25.len())
-            .ok_or("skip-mission script bytes could not be read")?;
+            .ok_or("跳过任务的脚本字节无法读取")?;
         match check_skip_mission(&buf) {
-            None => return Err("skip-mission script bytes did not match this build".into()),
-            Some(true) => return Ok("skip mission: already armed".into()),
+            None => return Err("跳过任务的脚本字节与本版本不匹配".into()),
+            Some(true) => return Ok("跳过任务：已待命".into()),
             Some(false) => {}
         }
         if !write_bytes(code + SKIP_MISSION_PAYLOAD_OFF, &SKIP_MISSION_PAYLOAD) {
-            return Err("skip-mission could not write script bytes".into());
+            return Err("跳过任务无法写入脚本字节".into());
         }
         std::sync::atomic::fence(Ordering::SeqCst);
         if !write_bytes(code + SKIP_MISSION_JCC_OFF + 2, &[SKIP_MISSION_JCC_ARM]) {
-            return Err("skip-mission could not arm the jump".into());
+            return Err("跳过任务无法挂接跳转".into());
         }
         SKIP_CODE.store(code, Ordering::Relaxed);
         *SKIP_DISARM_AT.lock().unwrap_or_else(|e| e.into_inner()) =
             Some(Instant::now() + Duration::from_millis(150));
         *SKIP_RESTORE_AT.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        knobs::notify("Skip mission armed.", false);
-        Ok("skip mission: armed (will restore script bytes after a moment)".into())
+        knobs::notify("跳过任务已待命。", false);
+        Ok("跳过任务：已待命(稍后将恢复脚本字节)".into())
     }
 
     unsafe fn keep_skip_mission(&self) {
@@ -1332,13 +1331,13 @@ impl Game {
         ));
         let line = if n > 0 {
             format!(
-                "skipped {n} cutscene(s){}",
-                if forced { " (forced)" } else { "" }
+                "已跳过 {n} 个过场{}",
+                if forced { "(强制)" } else { "" }
             )
         } else if mission_patches() {
-            "No cutscene could be skipped now (none playing).".into()
+            "当前没有可跳过的过场(无播放中的过场)。".into()
         } else {
-            "No cutscene could be skipped now (none playing, or not skippable yet: Settings > Allow mission script patches lets it force one).".into()
+            "当前没有可跳过的过场(无播放中的过场，或尚不可跳过：设置 > 允许任务脚本补丁可强制跳过)。".into()
         };
         knobs::notify(&line, n == 0);
         log(&format!("cutscene: {line}"));

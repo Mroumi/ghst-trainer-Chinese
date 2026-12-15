@@ -2,6 +2,13 @@
 //! rasterised at run time (`crate::gdi` on Windows; nothing of a font is
 //! shipped), or the built-in 5x7 dot font, which needs nothing and is what
 //! tests and other platforms get.
+//!
+//! Characters outside printable ASCII (notably Chinese) are rasterised on
+//! demand through [`Raster`] and cached in the atlas, so the localized UI
+//! shows real glyphs instead of `?`.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 /// The faces the menu uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -27,21 +34,113 @@ pub struct Glyph {
     pub alpha: Vec<u8>,
 }
 
-/// A face at one size: the printable ASCII characters.
-#[derive(Clone, Debug, Default)]
+/// Rasterises a single character of a face at a pixel size. Implemented by
+/// GDI on Windows; the dot font implements it for tests and other platforms.
+pub trait Raster: Send + Sync {
+    /// The coverage bitmap of `c`, or `None` if it cannot be drawn.
+    fn glyph(&self, face: Face, px: u32, c: char) -> Option<Glyph>;
+    /// Above and below the baseline, in pixels, for this face and size.
+    fn metrics(&self, face: Face, px: u32) -> (i32, i32);
+}
+
+/// A face at one size: printable ASCII plus an on-demand cache for the rest.
+#[derive(Clone)]
 pub struct Atlas {
-    /// Characters 32 to 126.
+    /// Characters 32 to 126 (the fast path).
     pub glyphs: Vec<Glyph>,
     /// Above and below the baseline, in pixels.
     pub ascent: i32,
     pub descent: i32,
+    /// On-demand glyphs (Chinese and other non-ASCII characters).
+    extra: Arc<Mutex<HashMap<char, Option<Glyph>>>>,
+    /// The raster source used for on-demand glyphs.
+    raster: Option<Arc<dyn Raster>>,
+    face: Face,
+    px: u32,
+}
+
+impl std::fmt::Debug for Atlas {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Atlas")
+            .field("glyphs", &self.glyphs.len())
+            .field("ascent", &self.ascent)
+            .field("descent", &self.descent)
+            .field("extra", &self.extra.lock().map(|m| m.len()).unwrap_or(0))
+            .finish()
+    }
+}
+
+impl Default for Atlas {
+    fn default() -> Self {
+        Atlas {
+            glyphs: Vec::new(),
+            ascent: 0,
+            descent: 0,
+            extra: Arc::new(Mutex::new(HashMap::new())),
+            raster: None,
+            face: Face::Body,
+            px: 0,
+        }
+    }
 }
 
 impl Atlas {
-    /// The glyph of `c`; `?` for one it does not have.
-    pub fn glyph(&self, c: char) -> Option<&Glyph> {
-        let at = |c: u32| c.checked_sub(32).and_then(|i| self.glyphs.get(i as usize));
-        at(c as u32).or_else(|| at(u32::from(b'?')))
+    /// Builds an atlas backed by `raster`, pre-filling printable ASCII.
+    pub fn new(raster: Arc<dyn Raster>, face: Face, px: u32) -> Atlas {
+        let mut glyphs = Vec::with_capacity(95);
+        for c in 32u32..=126 {
+            glyphs.push(
+                raster
+                    .glyph(face, px, char::from_u32(c).unwrap())
+                    .unwrap_or_default(),
+            );
+        }
+        let (ascent, descent) = raster.metrics(face, px);
+        Atlas {
+            glyphs,
+            ascent,
+            descent,
+            extra: Arc::new(Mutex::new(HashMap::new())),
+            raster: Some(raster),
+            face,
+            px,
+        }
+    }
+
+    /// A plain atlas with only the ASCII glyphs given (for hand-built tests).
+    pub fn plain(glyphs: Vec<Glyph>, ascent: i32, descent: i32) -> Atlas {
+        Atlas {
+            glyphs,
+            ascent,
+            descent,
+            ..Atlas::default()
+        }
+    }
+
+    /// The glyph of `c`; `?` for one that cannot be drawn.
+    pub fn glyph(&self, c: char) -> Option<Glyph> {
+        let at = |c: u32| {
+            c.checked_sub(32)
+                .and_then(|i| self.glyphs.get(i as usize))
+                .cloned()
+        };
+        if let Some(g) = at(c as u32) {
+            return Some(g);
+        }
+        let Some(raster) = self.raster.as_ref() else {
+            return at(u32::from(b'?'));
+        };
+        // Non-ASCII: rasterise once and cache.
+        let mut cache = match self.extra.lock() {
+            Ok(m) => m,
+            Err(e) => e.into_inner(),
+        };
+        if let Some(g) = cache.get(&c) {
+            return g.clone().or_else(|| at(u32::from(b'?')));
+        }
+        let g = raster.glyph(self.face, self.px, c);
+        cache.insert(c, g.clone());
+        g.or_else(|| at(u32::from(b'?')))
     }
 
     /// How wide `text` is.
@@ -71,58 +170,70 @@ impl Atlas {
     }
 }
 
-/// Makes atlases.
-pub trait FontSource {
-    /// `face` with `px` pixels from the top of the tallest letters to the
-    /// bottom of the lowest (the em height).
+/// Makes atlases backed by a shared raster source.
+pub trait FontSource: Send + Sync {
+    /// Builds an atlas for `face` at `px` pixels of em height. The atlas keeps
+    /// a handle to the source so non-ASCII characters (Chinese) can be
+    /// rasterised on demand.
     fn atlas(&self, face: Face, px: u32) -> Atlas;
+    /// The underlying raster, for building atlases directly.
+    fn raster(&self) -> Arc<dyn Raster>;
 }
 
 /// The built-in dot font, scaled to whole dots; Display and Bold are the heavier face.
 pub struct Dots;
 
-impl FontSource for Dots {
-    fn atlas(&self, face: Face, px: u32) -> Atlas {
+impl Raster for Dots {
+    fn glyph(&self, face: Face, px: u32, c: char) -> Option<Glyph> {
+        if !c.is_ascii() {
+            return None;
+        }
         // Seven dots of letter and two below, in an em of ten.
         let dot = (px / 10).max(1);
         let bold = face != Face::Body;
-        let glyphs = (32u8..=126)
-            .map(|c| {
-                let rows = dots(c);
-                let extra = u32::from(bold);
-                let (w, h) = ((5 + extra) * dot, 7 * dot);
-                let mut alpha = vec![0u8; (w * h) as usize];
-                for (y, row) in rows.iter().enumerate() {
-                    for x in 0..5u32 {
-                        if row >> (4 - x) & 1 == 0 {
-                            continue;
-                        }
-                        for bx in 0..=extra {
-                            for dy in 0..dot {
-                                for dx in 0..dot {
-                                    let px = (x + bx) * dot + dx;
-                                    let py = y as u32 * dot + dy;
-                                    alpha[(py * w + px) as usize] = 255;
-                                }
-                            }
+        let rows = dots(c as u8);
+        let extra = u32::from(bold);
+        let (w, h) = ((5 + extra) * dot, 7 * dot);
+        let mut alpha = vec![0u8; (w * h) as usize];
+        for (y, row) in rows.iter().enumerate() {
+            for x in 0..5u32 {
+                if row >> (4 - x) & 1 == 0 {
+                    continue;
+                }
+                for bx in 0..=extra {
+                    for dy in 0..dot {
+                        for dx in 0..dot {
+                            let px = (x + bx) * dot + dx;
+                            let py = y as u32 * dot + dy;
+                            alpha[(py * w + px) as usize] = 255;
                         }
                     }
                 }
-                Glyph {
-                    width: w,
-                    height: h,
-                    left: 0,
-                    top: 7 * dot as i32,
-                    advance: ((6 + extra) * dot) as i32,
-                    alpha,
-                }
-            })
-            .collect();
-        Atlas {
-            glyphs,
-            ascent: 8 * dot as i32,
-            descent: 2 * dot as i32,
+            }
         }
+        Some(Glyph {
+            width: w,
+            height: h,
+            left: 0,
+            top: 7 * dot as i32,
+            advance: ((6 + extra) * dot) as i32,
+            alpha,
+        })
+    }
+
+    fn metrics(&self, _face: Face, px: u32) -> (i32, i32) {
+        let dot = (px / 10).max(1);
+        (8 * dot as i32, 2 * dot as i32)
+    }
+}
+
+impl FontSource for Dots {
+    fn atlas(&self, face: Face, px: u32) -> Atlas {
+        Atlas::new(Arc::new(Dots), face, px)
+    }
+
+    fn raster(&self) -> Arc<dyn Raster> {
+        Arc::new(Dots)
     }
 }
 

@@ -95,7 +95,7 @@ impl Game {
                 let r = self.call(N::PLAYER_PED_ID, &[])?;
                 let me = [r[0], r[1]];
                 if me == [0, 0] {
-                    return Err("there is no player".into());
+                    return Err("没有玩家".into());
                 }
                 let before = self.health(me);
                 if let Some((_, max)) = before
@@ -122,10 +122,10 @@ impl Game {
                 said.push(format!("heal path natives: health {before:?} -> {after:?} (hp, most), {vitals} vitals filled"));
             }
         } else {
-            said.push("heal: the natives were not found".into());
+            said.push("heal：未找到 native".into());
         }
         if short && !self.sites.has(CHEAT_SITES) && !by_natives {
-            return Err("neither the heal natives nor the game's cheat were found".into());
+            return Err("既未找到治疗 native，也未找到游戏的治疗作弊".into());
         }
         if short && self.sites.has(CHEAT_SITES) {
             let table = self
@@ -142,7 +142,7 @@ impl Game {
             });
             said.push(format!(
                 "heal path cheat (fallback): {ran:?}; slot 2 handler +{rva:x?} ({} MandyMenu's {MANDY_CHEAT_HEAL:#x}); health now {after:?}",
-                if agrees { "same as" } else { "NOT" }
+                if agrees { "相同于" } else { "不等于" }
             ));
             if !by_natives && let Err(why) = ran {
                 return Err(format!("{}; {why}", said.join("; ")));
@@ -183,14 +183,14 @@ impl Game {
     /// On the title's thread, from the deferred call.
     unsafe fn wanted_by_natives(&self, level: i32) -> Result<(), String> {
         if !self.has_natives(&WANTED_NATIVES) {
-            return Err("the wanted natives were not found".into());
+            return Err("未找到通缉相关 native".into());
         }
         // SAFETY: natives found by hash, each with its NativeDB slots.
         unsafe {
             let r = self.call(N::PLAYER_PED_ID, &[])?;
             let me = [r[0], r[1]];
             if me == [0, 0] {
-                return Err("there is no player".into());
+                return Err("没有玩家".into());
             }
             self.call(N::CLEAR_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?;
             if level > 0 {
@@ -218,7 +218,7 @@ impl Game {
             let mut said = Vec::new();
             let mut ran_any = match self.wanted_by_natives(level) {
                 Ok(()) => {
-                    said.push("natives".to_owned());
+                    said.push("native".to_owned());
                     true
                 }
                 Err(why) => {

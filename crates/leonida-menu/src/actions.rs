@@ -25,7 +25,7 @@ pub trait GameActions: Send {
 }
 
 /// The reason given while the DLL lends no game hook.
-pub const NOT_YET: &str = "Not available: the title's code was not found or not hooked in this run (see ghst-trainer.log).";
+pub const NOT_YET: &str = "不可用：本次运行中未找到或未挂钩游戏代码(见 ghst-trainer.log)。";
 
 /// No game features.
 pub struct NotYet;
@@ -73,7 +73,7 @@ impl GameActions for Player {
                 (hook()?.ready)()?;
                 self.saved
                     .map(|_| ())
-                    .ok_or_else(|| "Nothing saved yet: use Save position first.".into())
+                    .ok_or_else(|| "尚未保存任何位置：请先使用「保存位置」。".into())
             }
             _ => NotYet.available(id),
         }
@@ -95,15 +95,15 @@ impl GameActions for Player {
             "teleport.save" => {
                 let here = (hook.position)()?;
                 self.saved = Some(here);
-                Ok(Some(format!("Saved {}.", at(here))))
+                Ok(Some(format!("已保存 {}。", at(here))))
             }
             "teleport.load" => {
-                let to = self.saved.ok_or("Nothing saved yet.")?;
+                let to = self.saved.ok_or("尚未保存任何位置。")?;
                 (hook.teleport)(to, HOLD_MS).map(Some)
             }
             "teleport.forward" => {
                 let here = (hook.position)()?;
-                let [hx, hy] = (hook.heading)().ok_or("The player's heading is not known.")?;
+                let [hx, hy] = (hook.heading)().ok_or("无法得知玩家的朝向。")?;
                 let to = [here[0] + hx * HOP_M, here[1] + hy * HOP_M, here[2]];
                 (hook.teleport)(to, HOLD_MS / 3).map(Some)
             }
