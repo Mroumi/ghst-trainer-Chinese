@@ -361,11 +361,11 @@ impl PreviewView {
         use crate::picture::{Kind, slug};
         let (kind, key) = if let Some(model) = item.id.strip_prefix(crate::tree::MODEL_PREFIX) {
             (Kind::Vehicle, model.to_ascii_lowercase())
-        } else if let Some(hash) = item
-            .id
-            .strip_prefix(crate::tree::WEAPON_PREFIX)
-            .and_then(|h| u32::from_str_radix(h, 16).ok())
-        {
+        } else if item.id.starts_with(crate::tree::WEAPON_PREFIX) {
+            let hash = item
+                .id
+                .strip_prefix(crate::tree::WEAPON_PREFIX)
+                .and_then(|h| u32::from_str_radix(h, 16).ok())?;
             let name = crate::catalog::WEAPONS
                 .iter()
                 .find(|w| w.hash == hash)
