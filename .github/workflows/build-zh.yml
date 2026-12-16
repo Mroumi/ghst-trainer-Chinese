@@ -6,11 +6,16 @@ name: build (简体中文汉化版)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "上传编译产物到 Releases 的标签（如 0.5.9）；留空则只编译"
+        required: false
+        default: ""
   push:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -61,3 +66,43 @@ jobs:
           name: ghst-trainer-zh-${{ github.sha }}
           path: package/
           if-no-files-found: error
+
+      # 手动触发并填写 release_tag 时，把编译产物上传到 GitHub Releases
+      - name: Publish to Releases
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = "ghst-trainer-zh-$env:TAG.zip"
+          Compress-Archive -Path package/* -DestinationPath $zip -Force
+          $title = "GHST Trainer v$env:TAG 简体中文汉化版"
+          $notes = @"
+          ## GHST Trainer v$env:TAG 简体中文汉化版
+
+          - 基于上游 ghstace/ghst-trainer v$env:TAG 汉化并编译。
+          - 界面、菜单、提示与 GTA6 载具/武器/角色名称均已中文化；“上帝模式”改为“无敌模式”。
+          - 适配 v0.5.9 新增功能与界面文案。
+          - 提交：${{ github.sha }}
+
+          ### 下载
+          - ghst-trainer.dll：汉化版 DLL。
+          - ghst-trainer-zh-$env:TAG.zip：完整包（DLL、README、LICENSE、NOTICE、ghst-trainer.example.ini、载具示例、汉化说明）。
+          - ghst-previews.zip：可选的预览图片包，解压到 mods 目录。
+
+          ### 安装
+          1. 将 ghst-trainer.dll 放到游戏目录（按 GHST Trainer 原版说明加载）。
+          2. 可选：解压 ghst-previews.zip，把 ghst-previews 文件夹放到 mods 目录。
+          "@
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $zip package/ghst-trainer.dll --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $env:TAG --title $title --notes $notes --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $env:TAG $zip package/ghst-trainer.dll --title $title --notes $notes --repo $env:GITHUB_REPOSITORY
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash package/ghst-trainer.dll -Algorithm SHA256 | Format-List
